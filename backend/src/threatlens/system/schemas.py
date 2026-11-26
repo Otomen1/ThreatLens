@@ -13,6 +13,8 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
+from ..cti.models import ApifyUsage
+
 
 class ServiceState(StrEnum):
     """The four states any monitored service can be in."""
@@ -159,6 +161,7 @@ class UsageResponse(BaseModel):
     detection_knowledge: DetectionKnowledgeUsage
     investigations: InvestigationUsage
     backups: list[BackupOperationUsage] = Field(default_factory=list)
+    apify: ApifyUsage | None = None
     timestamp: str
     recent_provider_events: list[ProviderEvent] = Field(default_factory=list)
 
@@ -185,4 +188,5 @@ class ConfigStatusResponse(BaseModel):
     knowledge: list[ConfigItem]
     identity: list[ConfigItem] = Field(default_factory=list)
     ai: AIConfigStatus
+    cti: ConfigItem | None = None
     timestamp: str

@@ -38,6 +38,7 @@ async def build_system_health(
 ) -> SystemHealthResponse:
     """Build the Section 1 payload by reusing the existing health checks."""
     from ..api.health import ai_health, knowledge_health, providers_health
+    from ..cti.service import usage_snapshot
 
     services: list[ServiceStatus] = [
         ServiceStatus(
@@ -78,6 +79,25 @@ async def build_system_health(
     services.append(_ai_service_status(ai))
     services.append(_detection_engine_status(detection_registry))
     services.append(_detection_knowledge_status(knowledge_service))
+    cti = usage_snapshot()
+    if cti is not None:
+        status = (
+            ServiceState.HEALTHY
+            if cti.status in {"ready", "collecting"}
+            else (
+                ServiceState.DISABLED
+                if cti.status in {"disabled", "budget_paused"}
+                else ServiceState.DEGRADED
+            )
+        )
+        services.append(
+            ServiceStatus(
+                name="apify_cti",
+                display_name="Apify CTI Collector",
+                status=status,
+                detail=cti.status.replace("_", " "),
+            )
+        )
 
     overall = _rollup(s.status for s in services)
     return SystemHealthResponse(status=overall, services=services, timestamp=_now())

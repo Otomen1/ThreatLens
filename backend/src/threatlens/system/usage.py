@@ -45,6 +45,7 @@ async def build_usage(
     knowledge_service: DetectionKnowledgeService,
 ) -> UsageResponse:
     from ..api.health import ai_health, knowledge_health, providers_health
+    from ..cti.service import usage_snapshot
 
     ti = providers_health()
     ti_usage = [
@@ -99,6 +100,7 @@ async def build_usage(
         detection_engineering=detection_usage,
         detection_knowledge=dkl_usage,
         investigations=investigations,
+        apify=usage_snapshot(),
         backups=[
             BackupOperationUsage(
                 operation=name,

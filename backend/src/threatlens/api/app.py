@@ -37,6 +37,7 @@ from .routes import (
     backup,
     cases,
     correlation,
+    cti,
     detection,
     detection_knowledge,
     exposure,
@@ -154,6 +155,20 @@ async def protect_api(request: Request, call_next: RequestResponseEndpoint) -> R
     development bypass is never honored on Vercel. Public feed routes remain public.
     """
     path = request.url.path
+    if path in cti.MACHINE_PATHS:
+        identity = cti.machine_identity(
+            path, request.headers.get("authorization", ""), request.method
+        )
+        if identity is None:
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Machine authentication required"},
+                headers={"Cache-Control": "private, no-store"},
+            )
+        request.state.identity = identity
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "private, no-store"
+        return response
     is_feed = path == "/api/v1/threat-feed" or path.startswith("/api/v1/threat-feed/")
     is_public = path in _PUBLIC_PATHS or is_feed
     if request.method == "OPTIONS":
@@ -248,7 +263,10 @@ async def protect_api(request: Request, call_next: RequestResponseEndpoint) -> R
                     },
                     headers={"Retry-After": str(result.retry_after)},
                 )
-    return await call_next(request)
+    response = await call_next(request)
+    if path.startswith("/api/v1/cti"):
+        response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 @app.get("/api/v1/auth/me")
@@ -256,6 +274,14 @@ def owner_session(request: Request, response: Response) -> dict[str, str | bool]
     identity = require_owner_identity(request, signed_in=True)
     response.headers["Cache-Control"] = "private, no-store"
     return {"user_id": identity.user_id, "owner": True}
+
+
+@app.middleware("http")
+async def private_cti_responses(request: Request, call_next: RequestResponseEndpoint) -> Response:
+    response = await call_next(request)
+    if request.url.path.startswith("/api/v1/cti"):
+        response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 # Operational-readiness endpoints. Mounted at the root (``/health``, ``/ready``,
@@ -283,6 +309,7 @@ app.include_router(investigation.router)
 app.include_router(threat_feed.router)
 app.include_router(ioc_reports.router)
 app.include_router(poc.router)
+app.include_router(cti.router)
 
 # Case routes are registered first because their compact navigation summary
 # has a static /workspace/navigation-summary path that must precede the

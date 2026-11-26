@@ -22,6 +22,7 @@ def _now() -> str:
 
 def build_config_status() -> ConfigStatusResponse:
     from ..api.health import knowledge_health, providers_health
+    from ..cti.service import usage_snapshot
 
     ti = providers_health()
     kb = knowledge_health()
@@ -29,6 +30,7 @@ def build_config_status() -> ConfigStatusResponse:
     from ..identity.runtime import config as identity_config
     from ..identity.runtime import registry as identity_registry
 
+    cti = usage_snapshot()
     return ConfigStatusResponse(
         threat_intelligence=[
             ConfigItem(
@@ -64,5 +66,13 @@ def build_config_status() -> ConfigStatusResponse:
             enabled=ai_settings.enabled,
             model=ai_settings.ollama_model if ai_settings.enabled else None,
         ),
+        cti=ConfigItem(
+            name="apify_cti",
+            display_name="Apify CTI Monitor",
+            configured=cti.configured,
+            enabled=cti.enabled,
+        )
+        if cti
+        else None,
         timestamp=_now(),
     )
