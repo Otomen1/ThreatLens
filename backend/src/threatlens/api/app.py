@@ -278,9 +278,18 @@ def owner_session(request: Request, response: Response) -> dict[str, str | bool]
 
 @app.middleware("http")
 async def private_cti_responses(request: Request, call_next: RequestResponseEndpoint) -> Response:
-    response = await call_next(request)
-    if request.url.path.startswith("/api/v1/cti"):
-        response.headers["Cache-Control"] = "private, no-store"
+    if not request.url.path.startswith("/api/v1/cti"):
+        return await call_next(request)
+    from ..cti.storage import CtiMigrationRequired
+
+    try:
+        response = await call_next(request)
+    except CtiMigrationRequired:
+        response = JSONResponse(
+            status_code=503,
+            content={"detail": {"error_code": "cti_migration_required"}},
+        )
+    response.headers["Cache-Control"] = "private, no-store"
     return response
 
 

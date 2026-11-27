@@ -538,6 +538,19 @@ async def test_credit_reservation_release_waits_for_reporting_delay(monitor):
     assert monitor.usage().reserved_usd == 0
 
 
+def test_missing_cti_migration_returns_private_setup_error(client, monitor, monkeypatch):
+    from threatlens.cti.storage import CtiMigrationRequired
+
+    def missing():
+        raise CtiMigrationRequired("Internal schema details")
+
+    monkeypatch.setattr(monitor.storage, "prepare", missing)
+    response = client.get("/api/v1/cti/settings", headers={"x-api-key": "fixture-owner-key"})
+    assert response.status_code == 503
+    assert response.json() == {"detail": {"error_code": "cti_migration_required"}}
+    assert response.headers["cache-control"] == "private, no-store"
+
+
 def test_owner_read_is_passive_and_private(client, monitor):
     monitor.provider.billing = AsyncMock(side_effect=AssertionError("Read must not call Apify"))
     for headers in ({}, {"x-api-key": "fixture-owner-key"}):

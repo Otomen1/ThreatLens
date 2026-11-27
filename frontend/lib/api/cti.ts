@@ -55,6 +55,7 @@ export interface CtiReview {
 }
 
 const SAFE_ERRORS: Record<string, string> = {
+  cti_migration_required: "CTI setup is incomplete. Apply the CTI database migration in Supabase, then reload this page.",
   credit_check_cooldown: "Credit was checked recently. Wait five minutes before checking again.",
   free_plan_required: "Collection requires an Apify Free plan. Paid plans are not permitted.",
   invalid_usage: "Apify credit usage could not be verified. Collection is paused.",

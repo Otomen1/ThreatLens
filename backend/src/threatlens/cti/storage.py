@@ -43,6 +43,10 @@ SCHEMA = (
 )
 
 
+class CtiMigrationRequired(RuntimeError):
+    """The production database has not been initialized for CTI."""
+
+
 class CtiStorage:
     def __init__(self, owner: str) -> None:
         self.owner = owner
@@ -66,7 +70,7 @@ class CtiStorage:
             if self.backend == "postgres":
                 with self.connection() as db:
                     if not db.execute("SELECT to_regclass('cti_state')").fetchone()[0]:
-                        raise RuntimeError("Apply the CTI migration before using monitoring")
+                        raise CtiMigrationRequired("CTI migration required")
             elif self.backend == "sqlite":
                 self.path.parent.mkdir(parents=True, exist_ok=True)
                 with self.connection() as db:
