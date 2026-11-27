@@ -1,6 +1,6 @@
 # CTI implementation status
 
-Local verification: 2026-11-26. Production activation has not been performed.
+Local verification: 2026-11-27. Production activation is pending.
 
 ## Completed locally
 
@@ -20,6 +20,8 @@ Local verification: 2026-11-26. Production activation has not been performed.
 - Disabled-by-default GitHub collection workflow, environment example and migration.
 - Interactive desktop/mobile design preview covering monitor, details, settings,
   usage, initial loading, empty results and retained reports after an update error.
+- Approved owner-only application UI for browsing reports, bookmarking, evidence
+  reviews, source validation, manual collection and credit reporting.
 
 ## Verification evidence
 
@@ -30,9 +32,9 @@ Local verification: 2026-11-26. Production activation has not been performed.
 | Focused CTI tests | 58 passed, memory and SQLite plus HTTP/API fixtures |
 | Complete backend tests | 3,213 passed, 1 skipped |
 | Frontend lint | Passed |
-| Frontend unit tests | 298 passed |
-| Next.js production build / TypeScript | Passed |
-| Existing feed, region and owner-security browser workflows | 12 passed |
+| Frontend unit tests | 317 passed |
+| Next.js production build and TypeScript | Passed with Webpack. Local Turbopack failed to start its CSS worker. |
+| Selected browser workflows for CTI, navigation, regions and owner access | 21 passed |
 | Desktop/mobile design interactions | Passed; no script errors or mobile overflow |
 
 The backend suite emits two existing Starlette/httpx/AnyIO deprecation warnings.
@@ -40,14 +42,8 @@ The browser suite emits Node color-environment notices. Neither failed a check.
 
 ## Pending gates
 
-1. Explicit approval of the actual UI preview, required by section 3 of the
-   original feature proposal. Application frontend integration has not begun.
-2. Exact account identity and recent-activity validation for the initial sources.
+1. Exact account identity and recent-activity validation for the initial sources.
    All 31 candidates remain disabled; see `CTI_SOURCE_VALIDATION.md`.
-3. Supabase migration, server-only configuration and scheduled/callback secrets.
-4. Separate authorization for a live pilot, push and production changes.
-5. Live PostgreSQL transaction/RLS acceptance and real Apify billing/coverage checks.
-6. Approved frontend implementation and its additional focused browser tests.
-
-No existing News access policy, investigation workflow or frontend page was changed.
-The separate local Article AI proposal has not been implemented by this change.
+2. Supabase migration, server-only configuration and scheduled/callback secrets.
+3. Separate authorization for a live pilot, push and production changes.
+4. Live PostgreSQL transaction/RLS acceptance and real Apify billing/coverage checks.

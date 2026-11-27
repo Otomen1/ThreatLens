@@ -8,6 +8,7 @@
 // investigation, a detection generation, or an AI call.
 
 import { get, getUncached } from "./client";
+import type { ApifyUsage } from "./cti";
 
 export interface HealthStatus {
   status: string;
@@ -139,6 +140,7 @@ export interface BackupOperationUsage {
 }
 
 export interface UsageResponse {
+  apify?: ApifyUsage | null;
   threat_intelligence: ProviderUsage[];
   knowledge: KnowledgeProviderUsage[];
   ai: AIUsage;
@@ -164,6 +166,7 @@ export interface AIConfigStatus {
 }
 
 export interface ConfigStatusResponse {
+  cti?: ConfigItem | null;
   threat_intelligence: ConfigItem[];
   knowledge: ConfigItem[];
   identity: ConfigItem[];

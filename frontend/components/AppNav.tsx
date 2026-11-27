@@ -21,6 +21,7 @@ const WORKSPACE_LINKS: NavItem[] = [
   { href: "/cases", label: "Cases" },
 ];
 const INTELLIGENCE_LINKS: NavItem[] = [
+  { href: "/intelligence/monitoring", label: "CTI Monitor" },
   { href: "/exposure", label: "Exposure" },
   { href: "/identity", label: "Identity" },
   { href: "/correlation", label: "Correlation" },

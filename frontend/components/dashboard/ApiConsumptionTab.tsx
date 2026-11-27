@@ -16,6 +16,7 @@ import {
 } from "@/lib/dashboard";
 
 import { Badge, Field } from "../investigation/shared/DetectionDisclosure";
+import { ApifyCreditCard } from "../cti/ApifyCreditCard";
 
 interface Props {
   data: UsageResponse;
@@ -27,6 +28,7 @@ export function ApiConsumptionTab({ data }: Props) {
   );
   return (
     <div className="space-y-4">
+      {data.apify && <ApifyCreditCard usage={data.apify} />}
       <section className="rounded-2xl border border-sky-500/20 bg-gradient-to-br from-sky-500/10 via-zinc-900 to-zinc-900 p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>

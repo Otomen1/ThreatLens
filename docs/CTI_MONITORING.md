@@ -1,8 +1,8 @@
 # Private CTI monitoring
 
 This integration collects public X reports through `xquik/x-tweet-scraper`. It uses
-the existing owner account, FastAPI backend and database. The desktop and mobile
-UI must be reviewed and approved before application UI integration.
+the existing owner account, FastAPI backend and database. Open Intelligence →
+CTI Monitor for saved reports or Settings → CTI monitoring to manage collection.
 
 ## Availability and activation
 
@@ -26,11 +26,11 @@ reports, not independently established incidents.
    frontend-prefixed variables and Git. Generate independent scheduler/callback secrets.
 4. Add `CTI_CRON_SECRET` and `CTI_TICK_URL` to GitHub Actions repository secrets.
    The latter ends with `/api/v1/cti/internal/tick` on the production HTTPS domain.
-5. Complete source validation and the UI review. Enable only the approved sources.
+5. Validate the source identity and recent activity in Settings → CTI monitoring.
+   Enable only the reviewed sources.
 6. With explicit live-test approval, set the deployment gate to true, redeploy, and
-   request `POST /api/v1/cti/pilot` using owner authentication. Review charges and results.
-7. After pilot acceptance, enable persisted settings using the owner settings API.
-   The optional approved UI will provide these controls.
+   use Review pilot request in monitoring settings. Review charges and results.
+7. After pilot acceptance, turn on Automatic monitoring and save settings.
 
 | Server variable | Value |
 | --- | --- |
@@ -139,9 +139,9 @@ Database backup/restore remains the way to protect the complete CTI database.
 `/api/v1/system/usage` gains an optional `apify` snapshot with allowance, usage,
 reservations, available credit, cycle dates and last check. `/system/health` gains
 collector status when configured. Dashboard reads never run Actors or query billing.
-The configuration response includes an optional CTI configuration flag. The approved
-UI will show the credit ring/card and a Check credit usage action. These new frontend
-controls have not yet been integrated; the standalone preview is for design approval.
+The configuration response includes an optional CTI configuration flag.
+Dashboard → API Consumption shows the credit card when a snapshot is available.
+Check credit usage refreshes billing data without starting a collection.
 
 Completed run logs expire after 30 days, except entries needed for the current
 billing cycle or unresolved accounting. Reviews expire with their parent posts.

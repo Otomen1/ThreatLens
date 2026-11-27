@@ -29,7 +29,7 @@ For a small initial set across the three categories, record:
 An owner records that review through `PUT /api/v1/cti/sources/{username}`. Enabling
 requires `validated_at` within 30 days plus public HTTPS identity/activity links.
 This records an owner decision; the application does not independently prove the
-truth of a supplied link. The approved settings UI will expose the same controls.
+truth of a supplied link. Settings → CTI monitoring exposes the same controls.
 
 The live pilot must then demonstrate that the Actor can retrieve the expected
 accounts and dates. A successful category run alone cannot establish full source

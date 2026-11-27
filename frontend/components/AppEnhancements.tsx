@@ -13,6 +13,7 @@ const COMMANDS = [
   ["Detections", "/detections"], ["Cases", "/cases"], ["Dashboard", "/dashboard"],
   ["Exposure", "/exposure"], ["Identity", "/identity"], ["Correlation", "/correlation"],
   ["Settings", "/settings"], ["Start investigation", "/?focus=search"],
+  ["CTI Monitor", "/intelligence/monitoring"], ["CTI monitoring settings", "/settings/cti"],
   ["Create case", "/cases?focus=create"], ["Generate password", "/identity?tab=password&focus=generator"],
   ["Manage backups", "/settings?focus=backup"],
 ] as const;

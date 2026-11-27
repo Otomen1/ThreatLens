@@ -340,7 +340,7 @@ function CaseRow({ item }: { item: Case }) {
   );
 }
 
-export function StatusBadge({ status }: { status: CaseStatus }) {
+function StatusBadge({ status }: { status: CaseStatus }) {
   const labels: Record<CaseStatus, string> = {
     open: "Open",
     in_progress: "In Progress",
@@ -360,7 +360,7 @@ export function StatusBadge({ status }: { status: CaseStatus }) {
   );
 }
 
-export function PriorityBadge({ priority }: { priority: CasePriority }) {
+function PriorityBadge({ priority }: { priority: CasePriority }) {
   const labels: Record<CasePriority, string> = {
     low: "Low",
     medium: "Medium",

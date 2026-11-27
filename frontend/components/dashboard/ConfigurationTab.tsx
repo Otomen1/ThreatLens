@@ -1,4 +1,5 @@
 import type { AIConfigStatus, ConfigItem, ConfigStatusResponse, ProviderUsage } from "@/lib/api";
+import Link from "next/link";
 
 function ConfiguredBadge({ configured }: { configured: boolean }) {
   return (
@@ -34,6 +35,7 @@ interface Props {
 export function ConfigurationTab({ data, providers = [] }: Props) {
   return (
     <div className="space-y-4">
+      <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900"><div className="space-y-2 px-5 pb-3 pt-5"><h2 className="text-sm font-semibold text-white">CTI monitoring</h2><p className="text-xs text-zinc-400">Passive collection status. Billing checks and live runs require explicit owner actions.</p><Link href="/settings/cti" className="inline-block text-sm text-sky-300 underline">Configure sources and collection</Link></div>{data.cti ? <ConfigRow item={data.cti} /> : <p className="px-5 pb-4 text-xs text-zinc-400">CTI monitoring has not been configured.</p>}</section>
       <section className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
         <h2 className="text-sm font-semibold text-white px-5 pt-5 pb-3">
           Threat Intelligence

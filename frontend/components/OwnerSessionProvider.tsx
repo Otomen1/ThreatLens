@@ -55,7 +55,7 @@ export function OwnerSessionProvider({ children }: { children: ReactNode }) {
   return <Context.Provider value={session}>{children}</Context.Provider>;
 }
 
-const PRIVATE = ["/workspace", "/detections", "/cases", "/settings", "/identity", "/dashboard", "/exposure", "/correlation"];
+const PRIVATE = ["/workspace", "/detections", "/cases", "/settings", "/identity", "/dashboard", "/exposure", "/correlation", "/intelligence"];
 export function PrivateSessionBoundary({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const session = useOwnerSession();

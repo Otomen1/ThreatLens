@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PROTECTED_PREFIXES = ["/workspace", "/detections", "/cases", "/settings", "/identity"];
+const PROTECTED_PREFIXES = ["/workspace", "/detections", "/cases", "/settings", "/identity", "/intelligence"];
 
 export async function proxy(request: NextRequest) {
   if (process.env.NODE_ENV !== "production" && process.env.THREATLENS_E2E_AUTH_BYPASS === "1") {
@@ -37,9 +37,10 @@ export async function proxy(request: NextRequest) {
   if (protectedRoute && user?.id !== owner) {
     return new NextResponse("This personal workspace is owner-only.", { status: 403, headers: { "Cache-Control": "private, no-store" } });
   }
+  if (protectedRoute) response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
 
 export const config = {
-  matcher: ["/workspace/:path*", "/detections/:path*", "/cases/:path*", "/settings/:path*", "/identity/:path*"],
+  matcher: ["/workspace/:path*", "/detections/:path*", "/cases/:path*", "/settings/:path*", "/identity/:path*", "/intelligence/:path*"],
 };
