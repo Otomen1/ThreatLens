@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import "./midnight-slate.css";
 
 import { SystemStatus } from "@/components/SystemStatus";
 import { AppNav } from "@/components/AppNav";
 import { AppEnhancements } from "@/components/AppEnhancements";
 import { OwnerSessionProvider, PrivateSessionBoundary } from "@/components/OwnerSessionProvider";
+import { AppearanceProvider } from "@/components/Appearance";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -36,10 +38,10 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans bg-zinc-950 text-white antialiased`}>
-        <OwnerSessionProvider><SystemStatus />
+        <AppearanceProvider><OwnerSessionProvider><SystemStatus />
         <AppNav />
         <AppEnhancements><PrivateSessionBoundary>{children}</PrivateSessionBoundary></AppEnhancements>
-        </OwnerSessionProvider>
+        </OwnerSessionProvider></AppearanceProvider>
       </body>
     </html>
   );

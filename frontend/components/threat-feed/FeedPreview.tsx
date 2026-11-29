@@ -11,6 +11,7 @@ import { BookmarkButton } from "./SavedFeed";
 import { FeedDate } from "./FeedExperience";
 import { TargetingBadge } from "./FeedFilters";
 import { AddToCase } from "./AddToCase";
+import { useAppearance } from "@/components/Appearance";
 
 type Selection = { kind: SavedKind; id: string; title: string };
 const PreviewContext = createContext<(selection: Selection) => void>(() => undefined);
@@ -28,6 +29,16 @@ export function FeedPreviewProvider({ children }: { children: ReactNode }) {
   return <PreviewContext.Provider value={open}>{children}{opened && <PreviewDrawer key={`${opened.selection.kind}:${opened.selection.id}`} selection={opened.selection} close={() => setOpened(null)} trigger={opened.trigger} />}</PreviewContext.Provider>;
 }
 function PreviewDrawer({ selection, close, trigger }: { selection: Selection; close: () => void; trigger: HTMLElement | null }) {
+  const slate = useAppearance() === "midnight-slate";
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1280px)");
+    const measure = () => setWide(media.matches);
+    measure();
+    media.addEventListener("change", measure);
+    return () => media.removeEventListener("change", measure);
+  }, []);
+  const docked = slate && wide;
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const [data, setData] = useState<FeedItem | Vulnerability | IocDetail | null>(null);
@@ -36,12 +47,19 @@ function PreviewDrawer({ selection, close, trigger }: { selection: Selection; cl
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const node = dialog.current;
-    node?.showModal(); closeButton.current?.focus();
+    if (!node) return;
+    if (docked) {
+      node.show();
+      closeButton.current?.focus({ preventScroll: true });
+      return () => { node.close(); if (trigger?.isConnected) trigger.focus({ preventScroll: true }); };
+    }
+    node.showModal();
+    closeButton.current?.focus();
     const root = document.documentElement;
     const overflow = root.style.overflow, gutter = root.style.scrollbarGutter;
     root.style.scrollbarGutter = "stable"; root.style.overflow = "hidden";
     return () => { node?.close(); root.style.overflow = overflow; root.style.scrollbarGutter = gutter; if (trigger?.isConnected) trigger.focus({ preventScroll: true }); };
-  }, [trigger]);
+  }, [trigger, docked]);
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setError(false);
@@ -60,7 +78,9 @@ function PreviewDrawer({ selection, close, trigger }: { selection: Selection; cl
   const ioc = data && "report" in data ? data : null;
   const title = news?.title ?? vulnerability?.title ?? ioc?.report.title ?? selection.title;
   const url = sourceLink(news?.url ?? ioc?.report.article_url ?? ioc?.report.source_url ?? vulnerability?.references[0]);
-  return <dialog ref={dialog} className="feed-preview m-0 ml-auto h-dvh max-h-none w-full max-w-xl border-l border-zinc-700 bg-zinc-950 p-0 text-zinc-200 backdrop:bg-black/50" aria-labelledby="preview-title" onCancel={(event) => { event.preventDefault(); close(); }} onClick={(event) => { if (event.target === event.currentTarget) close(); }} onKeyDown={(event) => {
+  return <dialog ref={dialog} data-docked={docked} className="feed-preview m-0 ml-auto h-dvh max-h-none w-full max-w-xl border-l border-zinc-700 bg-zinc-950 p-0 text-zinc-200 backdrop:bg-black/50" aria-labelledby="preview-title" onCancel={(event) => { event.preventDefault(); close(); }} onClick={(event) => { if (!docked && event.target === event.currentTarget) close(); }} onKeyDown={(event) => {
+    if (docked && event.key === "Escape") { event.preventDefault(); close(); }
+    if (docked) return;
     if (event.key !== "Tab") return;
     const controls = [...event.currentTarget.querySelectorAll<HTMLElement>('a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled),[tabindex="0"]')].filter((node) => node.getClientRects().length > 0);
     const first = controls[0], last = controls.at(-1);

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { createClient } from "@/lib/supabase/browser";
 import { useOwnerSession } from "@/components/OwnerSessionProvider";
+import { AppearancePicker, useAppearance } from "@/components/Appearance";
 import { getNavigationSummary, type NavigationSummary } from "@/lib/api";
 
 type NavItem = { href: string; label: string };
@@ -81,6 +82,7 @@ function NavMenu({ name, label, href, items, pathname, openMenu, setOpenMenu, co
 }
 
 export function AppNav() {
+  const slate = useAppearance() === "midnight-slate";
   const pathname = usePathname();
   const router = useRouter();
   const navRef = useRef<HTMLElement>(null);
@@ -142,22 +144,35 @@ export function AppNav() {
   const closeMobile = () => setMobileOpen(false);
   const workspaceCounts: Record<string, number> = summary ? { "/workspace": summary.investigations, "/detections": summary.draft_detections, "/cases": summary.open_cases } : {};
   return (
-    <nav ref={navRef} className="sticky top-0 z-40 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur" aria-label="Primary navigation">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
+    <nav ref={navRef} className="app-navigation sticky top-0 z-40 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur" aria-label="Primary navigation">
+      <div className="app-navigation-bar mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
         <Link href="/" className="mr-2 text-sm font-semibold tracking-tight text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">ThreatLens</Link>
-        <div className="hidden items-center gap-1 md:flex">
+        <div className="classic-navigation hidden items-center gap-1 md:flex">
           {PUBLIC_LINKS.map((item) => <NavLink key={item.href} item={item} pathname={pathname} />)}
           {signedIn && <NavMenu name="workspace" label="Workspace" href="/workspace" items={WORKSPACE_LINKS} pathname={pathname} openMenu={openMenu} setOpenMenu={setOpenMenu} counts={workspaceCounts} />}
           <NavMenu name="intelligence" label="Intelligence" href="/exposure" items={INTELLIGENCE_LINKS} pathname={pathname} openMenu={openMenu} setOpenMenu={setOpenMenu} />
           <NavLink item={{ href: "/dashboard", label: "Dashboard" }} pathname={pathname} />
           {signedIn && <NavLink item={{ href: "/settings", label: "Settings" }} pathname={pathname} />}
         </div>
-        <div className="ml-auto hidden md:block">
+        {slate && <button type="button" className="slate-command" onClick={() => window.dispatchEvent(new Event("threatlens:open-commands"))}>
+          Jump to a page <span aria-hidden="true">Ctrl K</span>
+        </button>}
+        <div className="navigation-account ml-auto hidden md:block">
           {signedIn ? <button type="button" onClick={signOut} className="rounded-lg px-3 py-1.5 text-xs text-zinc-500 hover:bg-zinc-900 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">Sign out</button> : <Link href="/login" className="rounded-lg px-3 py-1.5 text-xs text-zinc-500 hover:bg-zinc-900 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">Sign in</Link>}
         </div>
-        <button type="button" aria-label="Toggle navigation menu" aria-expanded={mobileOpen} onClick={() => setMobileOpen((value) => !value)} className="ml-auto rounded-lg border border-zinc-800 px-3 py-1.5 text-xs text-zinc-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 md:hidden">{mobileOpen ? "Close" : "Menu"}</button>
+        <AppearancePicker />
+        <button type="button" aria-label="Toggle navigation menu" aria-expanded={mobileOpen} onClick={() => setMobileOpen((value) => !value)} className="navigation-toggle ml-auto rounded-lg border border-zinc-800 px-3 py-1.5 text-xs text-zinc-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 md:hidden">{mobileOpen ? "Close" : "Menu"}</button>
       </div>
-      {mobileOpen && (
+      {slate && <div className="slate-sidebar" data-expanded={mobileOpen}>
+        <SidebarGroup label="Monitor" items={session.status === "owner" ? [...PUBLIC_LINKS, INTELLIGENCE_LINKS[0]] : PUBLIC_LINKS} pathname={pathname} onNavigate={closeMobile} />
+        {session.status === "owner" && <>
+          <SidebarGroup label="Workspace" items={WORKSPACE_LINKS} pathname={pathname} onNavigate={closeMobile} />
+          <SidebarGroup label="Intelligence" items={INTELLIGENCE_LINKS.slice(1)} pathname={pathname} onNavigate={closeMobile} />
+          <SidebarGroup label="Operations" items={[{ href: "/dashboard", label: "Dashboard" }, { href: "/settings", label: "Settings" }]} pathname={pathname} onNavigate={closeMobile} />
+        </>}
+        <div className="slate-mobile-account">{signedIn ? <button type="button" onClick={signOut}>Sign out</button> : <NavLink item={{ href: "/login", label: "Sign in" }} pathname={pathname} onNavigate={closeMobile} />}</div>
+      </div>}
+      {!slate && mobileOpen && (
         <div className="border-t border-zinc-800 bg-zinc-950 px-4 py-4 md:hidden">
           <div className="mx-auto grid max-w-6xl gap-4">
             <div className="grid grid-cols-2 gap-1">
@@ -175,6 +190,13 @@ export function AppNav() {
       )}
     </nav>
   );
+}
+
+function SidebarGroup({ label, items, pathname, onNavigate }: { label: string; items: NavItem[]; pathname: string; onNavigate: () => void }) {
+  return <section className="slate-nav-group" aria-label={label}>
+    <p>{label}</p>
+    {items.map(item => <NavLink key={item.href} item={item} pathname={pathname} onNavigate={onNavigate} />)}
+  </section>;
 }
 
 function MobileGroup({ label, items, pathname, onNavigate, counts = {} }: { label: string; items: NavItem[]; pathname: string; onNavigate: () => void; counts?: Record<string, number> }) {

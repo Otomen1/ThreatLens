@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
+import { useAppearance } from "@/components/Appearance";
 
 /** Keep one set of links so docking preserves keyboard focus and semantics. */
 export function FeedViewNavigation({ selected, headerRef }: {
@@ -9,6 +10,7 @@ export function FeedViewNavigation({ selected, headerRef }: {
   headerRef: RefObject<HTMLElement | null>;
 }) {
   const slotRef = useRef<HTMLDivElement>(null);
+  const slate = useAppearance() === "midnight-slate";
   const [placement, setPlacement] = useState({ docked: false, top: 200, left: 32 });
 
   useEffect(() => {
@@ -25,7 +27,7 @@ export function FeedViewNavigation({ selected, headerRef }: {
       const left = Math.max(16, slotBounds.left - 160);
       // The slot stays in flow; hysteresis avoids flicker near the boundary.
       const distance = slotBounds.bottom - bottom;
-      const next = desktop.matches && (docked ? distance < 8 : distance < -8);
+      const next = !slate && desktop.matches && (docked ? distance < 8 : distance < -8);
       docked = next;
       setPlacement((previous) => previous.docked === next && previous.top === bottom + 16 && previous.left === left
         ? previous : { docked: next, top: bottom + 16, left });
@@ -44,7 +46,7 @@ export function FeedViewNavigation({ selected, headerRef }: {
       window.removeEventListener("resize", schedule);
       desktop.removeEventListener("change", schedule);
     };
-  }, [headerRef]);
+  }, [headerRef, slate]);
 
   return <div ref={slotRef} className="mt-6 lg:h-[53px]">
     <nav aria-label="Threat Feed views" data-docked={placement.docked}

@@ -30,6 +30,34 @@ async function screenshot(page: Page, name: string) {
   }
 }
 
+test("Midnight Slate retains the route and docks previews on desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { errors } = await fixtures(page);
+  await page.goto("/threat-feed?tab=news");
+  const appearance = page.getByLabel("Appearance", { exact: true });
+  await expect(appearance).toHaveValue("classic");
+  await appearance.selectOption("midnight-slate");
+  await expect(page).toHaveURL(/\/threat-feed\?tab=news$/);
+  await expect(page.getByRole("link", { name: "Threat Feed", exact: true })).toHaveAttribute("aria-current", "page");
+  await page.reload();
+  await expect(appearance).toHaveValue("midnight-slate");
+  const preview = page.getByRole("button", { name: `Preview ${title}`, exact: true }).first();
+  await preview.click();
+  const dialog = page.getByRole("dialog", { name: title });
+  await expect(dialog).toHaveAttribute("data-docked", "true");
+  expect(await dialog.evaluate(node => node.matches(":modal"))).toBe(false);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(dialog).toHaveAttribute("data-docked", "false");
+  await expect.poll(() => dialog.evaluate(node => node.matches(":modal"))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await appearance.selectOption("classic");
+  await expect(page).toHaveURL(/\/threat-feed\?tab=news$/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
 for (const width of [390, 1024, 1440]) {
   test(`feed hierarchy, long-title preview and adaptive navigation at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });

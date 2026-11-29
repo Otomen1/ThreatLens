@@ -65,10 +65,16 @@ export function AppEnhancements({ children }: { children: React.ReactNode }) {
       } else if (event.key === "Escape") setPalette(false);
     }
     function onScroll() { setShowTop(window.scrollY > 600); }
+    function openCommands() {
+      previousFocus.current = document.activeElement as HTMLElement | null;
+      setPalette(true);
+    }
+    window.addEventListener("threatlens:open-commands", openCommands);
     document.addEventListener("click", onClick, true);
     document.addEventListener("keydown", onKey);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
+      window.removeEventListener("threatlens:open-commands", openCommands);
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("scroll", onScroll);
