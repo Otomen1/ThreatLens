@@ -237,7 +237,7 @@ export default function IdentityPage() {
             )}
           </section>
         ) : (
-          <div className="space-y-5">
+          <div className="password-options space-y-5">
           <section className="space-y-5 rounded-2xl border border-zinc-800 bg-zinc-900 p-5 sm:p-6">
             <div><h2 className="text-base font-semibold text-white">Check a password privately</h2><p className="mt-1 text-sm text-zinc-500">Your browser hashes the password first. Only the first five hash characters are sent, and neither the password nor its full hash is stored.</p></div>
             <form onSubmit={(event) => void submitPassword(event)} className="flex flex-col gap-3 sm:flex-row">

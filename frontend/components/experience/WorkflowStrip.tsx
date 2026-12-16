@@ -1,4 +1,5 @@
 "use client";
+import { useAppearance } from "@/components/Appearance";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { saveInvestigation, updateInvestigation, type InvestigationResponse, type DetectionPackage } from "@/lib/api";
@@ -7,6 +8,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { DataLocation } from "@/components/ui/DataLocation";
 import { readPreferences } from "@/lib/experiencePreferences";
 export function WorkflowStrip({ data, pkg, generate, savedId, onSaved }: { data: InvestigationResponse; pkg: DetectionPackage | null; generate: () => void; savedId?: string | null; onSaved?: (id: string) => void }) {
+  const day = useAppearance() === "daybreak";
   const owner = useSessionIdentity();
   const [saved, setSaved] = useState<{ id: string; owner: string } | null>(null);
   const [savedPackage, setSavedPackage] = useState<DetectionPackage | null>(null);
@@ -44,7 +46,15 @@ export function WorkflowStrip({ data, pkg, generate, savedId, onSaved }: { data:
   }
   const button = "rounded-lg border border-zinc-700 px-3 py-2 text-xs text-zinc-300 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-sky-500";
   return <section aria-label="Investigation workflow" className="space-y-3 rounded-xl border border-zinc-800 p-4">
-    <p className="text-xs text-zinc-400">Investigated → {record ? "Saved" : "Not saved"} → {pkg ? `${pkg.artifacts.length} generated · ${pkg.artifacts.filter((a) => a.validation.status === "valid").length} validated · ${pkg.artifacts.filter((a) => a.review_status === "reviewed").length} reviewed · ${pkg.artifacts.filter((a) => a.review_status === "approved").length} approved` : "Not generated"} → Review → Export</p>
+    {day ? <div>
+      <h2 className="text-lg font-semibold">Next steps</h2>
+      {pkg && <dl className="day-rules">
+        <div><dt>Generated</dt><dd>{pkg.artifacts.length}</dd></div>
+        <div><dt>Validated</dt><dd>{pkg.artifacts.filter(a => a.validation.status === "valid").length}</dd></div>
+        <div><dt>Reviewed</dt><dd>{pkg.artifacts.filter(a => a.review_status === "reviewed").length}</dd></div>
+        <div><dt>Approved</dt><dd>{pkg.artifacts.filter(a => a.review_status === "approved").length}</dd></div>
+      </dl>}
+    </div> : <p className="text-xs text-zinc-400">Investigated → {record ? "Saved" : "Not saved"} → {pkg ? `${pkg.artifacts.length} generated · ${pkg.artifacts.filter((a) => a.validation.status === "valid").length} validated · ${pkg.artifacts.filter((a) => a.review_status === "reviewed").length} reviewed · ${pkg.artifacts.filter((a) => a.review_status === "approved").length} approved` : "Not generated"} → Review → Export</p>}
     <DataLocation kind={record ? "Saved to database" : "Temporary"} detail={pkg && pkg !== savedPackage ? "Generated rules have unsaved changes." : undefined} />
     <div className="flex flex-wrap gap-2">{!owner ? <Link href="/login" className={button}>Sign in to save</Link> : !record ? <button disabled={busy || ambiguous || !data.investigation_summary} className={button} onClick={() => void save()}>{busy ? "Saving…" : "Save to Workspace"}</button> : <><Link href={`/workspace/${record.id}`} className={button}>Saved · View in Workspace</Link>{pkg && pkg !== savedPackage && <button disabled={busy} className={button} onClick={() => void save()}>{busy ? "Saving rules…" : "Save rules to this investigation"}</button>}</>}
     <button className={button} disabled={!data.investigation_summary || Boolean(pkg)} onClick={generate}>Generate detections</button>

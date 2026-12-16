@@ -2,11 +2,15 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-type Appearance = "classic" | "midnight-slate";
+type Appearance = keyof typeof labels;
 const key = "threatlens:appearance:v1";
 const AppearanceContext = createContext<Appearance>("classic");
 const SetAppearanceContext = createContext<(value: Appearance) => void>(() => undefined);
-const labels = { classic: "Classic", "midnight-slate": "Midnight Slate" } as const;
+const labels = { classic: "Classic", "midnight-slate": "Midnight Slate", daybreak: "Daybreak" } as const;
+
+function parseAppearance(value: string | null): Appearance {
+  return value === "daybreak" || value === "midnight-slate" ? value : "classic";
+}
 
 export function useAppearance() {
   return useContext(AppearanceContext);
@@ -16,11 +20,11 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   const [appearance, setAppearance] = useState<Appearance>("classic");
   useEffect(() => {
     try {
-      if (localStorage.getItem(key) === "midnight-slate") setAppearance("midnight-slate");
+      setAppearance(parseAppearance(localStorage.getItem(key)));
     } catch { /* Storage can be unavailable in private contexts. */ }
     const sync = (event: StorageEvent) => {
       if (event.key === key || event.key === null) {
-        setAppearance(event.newValue === "midnight-slate" ? "midnight-slate" : "classic");
+        setAppearance(parseAppearance(event.newValue));
       }
     };
     window.addEventListener("storage", sync);
@@ -39,13 +43,14 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   </AppearanceContext.Provider>;
 }
 
-export function AppearancePicker() {
+export function AppearancePicker({ settings = false }: { settings?: boolean }) {
   const appearance = useAppearance();
   const saveAppearance = useContext(SetAppearanceContext);
+  const id = settings ? "settings-appearance" : "threatlens-appearance";
   return <div className="appearance-tools">
-        <label className="sr-only" htmlFor="threatlens-appearance">Appearance</label>
-        <select id="threatlens-appearance" value={appearance} onChange={(event) => {
-          const next = event.target.value === "midnight-slate" ? "midnight-slate" : "classic";
+        <label className="sr-only" htmlFor={id}>{settings ? "Default interface" : "Appearance"}</label>
+        <select id={id} value={appearance} onChange={(event) => {
+          const next = parseAppearance(event.target.value);
           saveAppearance(next);
         }}>
           {Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}

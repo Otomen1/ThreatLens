@@ -7,6 +7,26 @@ Continuing saved work reads storage; it never reruns providers. The authenticate
 `GET /api/v1/workspace/start-summary` fails closed when sign-in is unavailable,
 returns private/no-store data, and independently reports unavailable sections.
 
+## Choosing an interface
+
+Select **Daybreak** from the Appearance list in the navigation bar or under
+Settings → Appearance. Classic remains the default. The browser remembers the
+choice under `threatlens:appearance:v1` and shares it with other tabs on the
+same origin. If storage is blocked, the choice lasts until reload.
+
+- **Search** accepts a single item or a list. Check a list expands the same
+  input. Skip sources applies the existing provider exclusions.
+- **Threat Feed** highlights the first matching story while keeping the complete
+  list, filters, regional pages and selection controls available below it.
+- **My work** groups saved investigations, cases and detection rules.
+- **Tools** opens monitoring, exposure, identity, correlation, the dashboard
+  and settings. Private features still require the owner session.
+- The service status link sits at the bottom of the page in Daybreak.
+
+Switching the interface does not submit a search, save a record, generate rules
+or start collection. Navigation and reloading still follow the normal page
+lifecycle. Save work you need to keep before leaving a page.
+
 ## Investigate, save, generate, review, export
 
 Progress reports extraction, confirmation and investigation stages with elapsed

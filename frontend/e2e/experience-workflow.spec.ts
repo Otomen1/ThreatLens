@@ -51,7 +51,7 @@ test("search animation stops on completion and cancellation, preserving previous
   await expect(page.getByRole("region", { name: "Result overview" })).toContainText("example.test");
 });
 
-test("save, generate, failed rule save, retry, review and export without regenerating", async ({ page }) => {
+for (const appearance of ["classic", "daybreak"]) test(appearance + " save, generate, failed rule save, retry, review and export without regenerating", async ({ page }) => {
   await signIn(page);
   let generations = 0; let creates = 0; let updates = 0;
   let record: Record<string, unknown> = { id, title: "Domain: example.test", status: "open", tags: [], metadata: {}, investigation_type: "domain", created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z", detection_package: null, investigation_summary: snapshot().investigation_summary, investigation_snapshot: snapshot(), correlation_summary: null };
@@ -59,7 +59,14 @@ test("save, generate, failed rule save, retry, review and export without regener
   await page.route("**/api/v1/workspace", (route) => { if (route.request().method() === "POST") { creates++; record = { ...record, ...route.request().postDataJSON() }; return route.fulfill({ json: record }); } return route.fulfill({ json: { investigations: [record], total: 1 } }); });
   await page.route(`**/api/v1/workspace/${id}`, (route) => { if (route.request().method() === "PUT") { updates++; if (updates === 1) return route.fulfill({ status: 503, json: {} }); record = { ...record, ...route.request().postDataJSON() }; } return route.fulfill({ json: record }); });
   const errors: string[] = []; page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/"); await search(page);
+  await page.goto("/");
+  if (appearance === "daybreak") {
+    await page.getByLabel("Appearance", { exact: true }).selectOption("daybreak");
+    await page.getByLabel("Search one or more IOCs").fill("example.test");
+    await page.getByRole("button", { name: "Check", exact: true }).click();
+    await expect(page.getByText("What we found", { exact: true })).toBeVisible();
+    if (process.env.THREATLENS_VISUAL_CHECK) await page.screenshot({ path: "test-results/day-result.png" });
+  } else await search(page);
   const workflow = page.getByRole("region", { name: "Investigation workflow" });
   await workflow.getByRole("button", { name: "Save to Workspace" }).click();
   await expect(workflow.getByRole("link", { name: /View in Workspace/ })).toBeVisible();
@@ -68,6 +75,12 @@ test("save, generate, failed rule save, retry, review and export without regener
   await expect(workflow.getByRole("alert")).toContainText("generated package remains available");
   await workflow.getByRole("button", { name: "Save rules to this investigation" }).click();
   await expect(workflow.getByRole("link", { name: "Review rules" })).toBeVisible();
+  if (appearance === "daybreak") {
+    for (const name of ["midnight-slate", "classic", "daybreak"]) {
+      await page.getByLabel("Appearance", { exact: true }).selectOption(name);
+      await expect(workflow.getByRole("link", { name: "Review rules" })).toBeVisible();
+    }
+  }
   expect(generations).toBe(1); expect(creates).toBe(1);
   const packageDownload = page.waitForEvent("download"); await workflow.getByRole("button", { name: "Export rules" }).click(); expect((await packageDownload).suggestedFilename()).toBe("threatlens-detection-package.json");
   await workflow.getByRole("link", { name: "Review rules" }).click();
@@ -153,4 +166,40 @@ test("server cooldown blocks retry and refresh without provider calls", async ({
   await expect(page.getByRole("button", { name: "Retry", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Refresh now" }).click();
   await expect(page.getByText(/Requests are cooling down until/)).toBeVisible(); expect(attempts).toBe(1);
+});
+
+test("Daybreak retains input, real saved work and owner navigation on mobile", async ({ page }) => {
+  await mockOwnerSignIn(page);
+  await page.route("**/api/v1/threat-feed/home?*", route => route.fulfill({ json: {
+    sections: { global: { total: 1, items: [{ id: "story", title: "Sample advisory", source_name: "Example publisher", published_at: "2026-01-01T00:00:00Z" }] } },
+  } }));
+  await page.route("**/api/v1/workspace/start-summary", route => route.fulfill({ json: {
+    recent: [{ id, title: "example.test", updated_at: "2026-01-01T00:00:00Z", status: "open" }],
+    investigations: 1, draft_detections: 0, open_cases: 0, provider_issues: [], availability: { workspace: true },
+  } }));
+  await page.goto("/");
+  const picker = page.getByLabel("Appearance", { exact: true });
+  const input = page.getByLabel("Search one or more IOCs");
+  await input.fill("example.test");
+  await expect(input).toHaveValue("example.test");
+  await picker.selectOption("daybreak");
+  await expect(input).toHaveValue("example.test");
+  await page.getByRole("button", { name: "Check a list" }).click();
+  await expect(input).toHaveAttribute("rows", "5");
+  await expect(page.getByRole("link", { name: /Sample advisory/ })).toHaveAttribute("href", "/threat-feed/story");
+  await page.reload();
+  await expect(picker).toHaveValue("daybreak");
+  await expect(page.getByRole("link", { name: /example.test/ })).toHaveAttribute("href", "/workspace/" + id);
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 940 });
+    await expect.poll(() => page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
+    if (process.env.THREATLENS_VISUAL_CHECK) await page.screenshot({ path: "test-results/day-home-" + width + ".png" });
+    await page.getByRole("button", { name: "My work" }).click();
+    await expect(page.getByRole("link", { name: /^Cases/ })).toBeVisible();
+    await page.keyboard.press("Escape");
+  }
+  await page.getByRole("button", { name: "Tools", exact: true }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByLabel("Default interface").selectOption("classic");
+  await expect(picker).toHaveValue("classic");
 });

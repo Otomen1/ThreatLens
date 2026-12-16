@@ -60,7 +60,8 @@ test("signed-out and non-owner visitors never load CTI data", async ({ page }) =
   expect(state.calls).toHaveLength(0);
 });
 
-test("monitor is passive, bookmarks persist, and filters preserve the URL", async ({ page }) => {
+for (const appearance of ["classic", "daybreak"]) test(appearance + " monitor is passive, bookmarks persist, and filters preserve the URL", async ({ page }) => {
+  await page.addInitScript(value => localStorage.setItem("threatlens:appearance:v1", value), appearance);
   await mockOwnerSignIn(page); const state = await fixtures(page);
   await page.goto(ROOT); await expect(page.getByRole("heading", { name: "CTI Monitor", exact: true })).toBeVisible();
   await expect(page.getByText(state.posts[0].text, { exact: true })).toBeVisible();

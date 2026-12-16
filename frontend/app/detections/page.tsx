@@ -1,5 +1,6 @@
 "use client";
 
+import { WorkHeader } from "@/components/experience/WorkHeader";
 import Link from "next/link";
 import { FilterSummary, type ActiveFilter } from "@/components/ui/FilterSummary";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -169,11 +170,11 @@ export default function DetectionsPage() {
   return (
     <main data-list-ready={hydrated && state === "ready"} className="min-h-screen px-4 py-10 sm:py-14">
       <div className="mx-auto w-full max-w-6xl space-y-6">
-        <header>
+        <WorkHeader>
           <Link href="/workspace" className="text-xs text-zinc-500 hover:text-zinc-300">← Investigation Workspace</Link>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight">Detection Workspace</h1>
           <p className="mt-1 text-sm text-zinc-500">Generated rules from saved investigations, organized for review and export.</p>
-        </header>
+        </WorkHeader>
         <div className="flex flex-wrap gap-2">
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search rules…" aria-label="Search detection rules" className="min-w-[220px] flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm outline-none focus:border-zinc-600" />
           <select value={language} onChange={(e) => { setLanguage(e.target.value); setFormatsOverride(true); }} aria-label="Filter by detection language" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 outline-none">

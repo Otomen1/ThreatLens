@@ -1,5 +1,6 @@
 "use client";
 
+import { useAppearance } from "@/components/Appearance";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -45,6 +46,7 @@ export default function NewsFeed({ region }: { region?: FeedRegion }) {
   const { notify } = useToast();
   const category = region ? undefined : NEWS_CATEGORIES.find(({ id }) => id === params.get("category"));
   const categoryRegion = category ? NEWS_REGIONS.find((value) => value === params.get("region")) : undefined;
+  const day = useAppearance() === "daybreak";
   const paginated = Boolean(region || category);
   const query = params.get("query") ?? "";
   const source = validNewsSource(params.get("source"));
@@ -121,6 +123,19 @@ export default function NewsFeed({ region }: { region?: FeedRegion }) {
     {region && <div className="space-y-3"><Link className="text-sm text-sky-300 hover:underline focus-visible:outline focus-visible:outline-sky-400" href={newsHref(undefined, params)}>← Back to News</Link><h2 className="text-2xl font-semibold">{NEWS_REGION_DETAILS[region].label} news</h2><p className="text-sm text-zinc-500">10 reports per page. Regional placement is not proof of targeting.</p></div>}
     {!ready && slow && <p role="status" className="text-sm text-zinc-400">Loading is taking longer than usual. This read will stop after 12 seconds.</p>}
     {!ready ? loading ? <FeedSkeleton regional={paginated} /> : <div role="alert" className="rounded-xl border border-zinc-800 p-6 text-sm text-zinc-400"><p>{status}</p><button onClick={() => void load()} className="mt-3 rounded-lg border border-zinc-700 px-3 py-2">Retry loading feed</button></div> : <>
+      {day && home && !paginated && items[0] && <div className="day-briefing">
+        <article>
+          <span>{items[0].source_name} · <FeedDate value={items[0].published_at} relative /></span>
+          <h2><Link href={"/threat-feed/" + encodeURIComponent(items[0].id)}>{items[0].title}</Link></h2>
+          <Link href={"/threat-feed/" + encodeURIComponent(items[0].id)}>Read the brief →</Link>
+        </article>
+        <section className="day-card">
+          <h2>Browse by region</h2>
+          {NEWS_REGIONS.map(value => <Link key={value} href={newsHref(value, params)}>
+            {NEWS_REGION_DETAILS[value].label}<span>{home.sections[value].total} →</span>
+          </Link>)}
+        </section>
+      </div>}
       {home && <FeedStats label="News activity" items={[{ label: "New in 24 hours", value: Object.values(home.summary.regions).reduce((sum, value) => sum + value.recent, 0) }, { label: "Source-reported entities", value: home.summary.new_iocs }, { label: "Last refresh", value: home.summary.last_refreshed_at ? <FeedDate value={home.summary.last_refreshed_at} relative /> : "Not refreshed yet", compact: true }]} />}
       <section className="space-y-4" aria-label="News listing">
         {home && <FeedBrief />}
@@ -144,7 +159,7 @@ export default function NewsFeed({ region }: { region?: FeedRegion }) {
         <FeedBulkActions key={viewKey} kind="news" items={items} selection={selection} disabled={selectionPaused} />
         <NewsTable title={title} items={items} total={total} showRegion={!region} offset={paginated ? (displayedPage - 1) * NEWS_PAGE_SIZE : 0} rowSelection={{ selection, disabled: selectionPaused }} />
       </section>
-      {home && <section aria-labelledby="browse-news-regions" className="space-y-3"><h2 id="browse-news-regions" className="text-lg font-semibold">Browse by region</h2><div className="grid gap-3 md:grid-cols-3">{NEWS_REGIONS.map((value) => <Link key={value} href={newsHref(value, params)} className="group rounded-xl border border-zinc-800 bg-zinc-900 p-5 transition-colors hover:border-sky-500/50 focus-visible:outline focus-visible:outline-sky-400"><div className="flex items-center justify-between gap-3"><h3 className="font-medium"><span aria-hidden="true" className="mr-2 text-sky-400">{NEWS_REGION_DETAILS[value].icon}</span>{NEWS_REGION_DETAILS[value].label}</h3><span aria-hidden="true" className="text-sky-400">→</span></div><p className="mt-2 text-xs text-zinc-400">{home.sections[value].total} matching reports</p><p className="mt-3 text-xs text-sky-300">Browse news</p></Link>)}</div></section>}
+      {home && (!day || !items.length || paginated) && <section aria-labelledby="browse-news-regions" className="space-y-3"><h2 id="browse-news-regions" className="text-lg font-semibold">Browse by region</h2><div className="grid gap-3 md:grid-cols-3">{NEWS_REGIONS.map((value) => <Link key={value} href={newsHref(value, params)} className="group rounded-xl border border-zinc-800 bg-zinc-900 p-5 transition-colors hover:border-sky-500/50 focus-visible:outline focus-visible:outline-sky-400"><div className="flex items-center justify-between gap-3"><h3 className="font-medium"><span aria-hidden="true" className="mr-2 text-sky-400">{NEWS_REGION_DETAILS[value].icon}</span>{NEWS_REGION_DETAILS[value].label}</h3><span aria-hidden="true" className="text-sky-400">→</span></div><p className="mt-2 text-xs text-zinc-400">{home.sections[value].total} matching reports</p><p className="mt-3 text-xs text-sky-300">Browse news</p></Link>)}</div></section>}
       {paginated && <nav aria-label={category ? "Category news pagination" : "Regional news pagination"} className="feed-pagination"><button className="feed-control" disabled={page <= 1 || loading} onClick={() => update("page", String(page - 1))}>Previous</button><span>Page {page} of {Math.max(1, Math.ceil(total / NEWS_PAGE_SIZE))}</span><button className="feed-control" disabled={page * NEWS_PAGE_SIZE >= total || loading} onClick={() => update("page", String(page + 1))}>Next</button></nav>}
     </>}
   </div></main>;

@@ -116,3 +116,23 @@ test("narrow layout with enlarged text keeps controls and detail actions usable"
   await expect(page.getByRole("button", { name: "Save locally", exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("Daybreak news keeps the table, regional links and mobile navigation", async ({ page }) => {
+  const { errors } = await fixtures(page);
+  await page.goto("/");
+  await page.getByLabel("Appearance", { exact: true }).selectOption("daybreak");
+  await expect(page.getByRole("heading", { name: "Latest stories" })).toBeVisible();
+  await page.getByRole("link", { name: /Open feed/ }).click();
+  await expect(page.locator(".day-briefing h2").first()).toHaveText(title);
+  await expect(page.getByRole("table", { name: "Latest 10 news" })).toBeVisible();
+  await expect(page.locator(".day-briefing section a")).toHaveCount(3);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 920 });
+    await expect(page.getByLabel("Appearance", { exact: true })).toHaveValue("daybreak");
+    await expect.poll(() => page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
+    if (process.env.THREATLENS_VISUAL_CHECK) await page.screenshot({ path: "test-results/day-feed-" + width + ".png" });
+  }
+  await page.getByRole("link", { name: "Vulnerabilities", exact: true }).click();
+  await expect(page.getByText(vulnerability.id, { exact: true }).first()).toBeVisible();
+  expect(errors).toEqual([]);
+});

@@ -86,7 +86,8 @@ test("checks a password without sending plaintext", async ({ page }) => {
   await expect(page.getByLabel("Password to check")).toHaveValue("");
 });
 
-test("generates a password entirely in the browser", async ({ page }) => {
+for (const appearance of ["classic", "daybreak"]) test(appearance + " generates a password entirely in the browser", async ({ page }) => {
+  await page.addInitScript(value => localStorage.setItem("threatlens:appearance:v1", value), appearance);
   await page.goto("/identity");
   await page.getByRole("tab", { name: "Password Exposure" }).click();
   await page.getByLabel("Length").fill("24");

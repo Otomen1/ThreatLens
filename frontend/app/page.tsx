@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useAppearance } from "@/components/Appearance";
+import { DayIcon } from "@/components/DaybreakNav";
 import { BatchWorkspace } from "@/components/batch/BatchWorkspace";
 import { InvestigationWorkspace } from "@/components/InvestigationWorkspace";
 import { useBatchInvestigation } from "@/hooks/useBatchInvestigation";
@@ -12,6 +14,8 @@ import { DataLocation } from "@/components/ui/DataLocation";
 import { readPreferences, writePreferences } from "@/lib/experiencePreferences";
 
 export default function HomePage() {
+  const day = useAppearance() === "daybreak";
+  const [listMode, setListMode] = useState(false);
   const searchRef = useRef<HTMLTextAreaElement>(null);
   const [query, setQuery] = useState(() => {
     if (typeof window === "undefined") return "";
@@ -41,11 +45,14 @@ export default function HomePage() {
   }, [query, batch, scanMode, excludedProviders]);
 
   return (
-    <main className="min-h-screen flex flex-col items-center px-4 py-12 sm:py-20">
+    <main data-results={Boolean(result || batch.preview)} className="search-page min-h-screen flex flex-col items-center px-4 py-12 sm:py-20">
       {/* Search controls — kept narrow */}
-      <div className="w-full max-w-2xl space-y-8">
+      <div className="search-panel w-full max-w-2xl space-y-8">
         {/* Logo + heading */}
-        <div className="text-center space-y-3">
+        {day ? <div className="day-intro">
+          <h1>{result || batch.preview ? "Check another item" : "What would you like to check?"}</h1>
+          <p>Check a link, IP address, domain, file hash or CVE against your sources.</p>
+        </div> : <div className="text-center space-y-3">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-zinc-800 border border-zinc-700 mb-2">
             <svg
               width="24"
@@ -71,10 +78,10 @@ export default function HomePage() {
             <br />
             Understand it instantly.
           </p>
-        </div>
+        </div>}
 
         {/* Search box */}
-        <div className="relative">
+        <div className="search-entry relative">
           <div className="flex items-center bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden transition-colors focus-within:border-zinc-600">
             <svg
               width="16"
@@ -101,12 +108,12 @@ export default function HomePage() {
                   runSearch();
                 }
               }}
-              placeholder="Paste one or more IOCs — IPs, domains, URLs, hashes…"
+              placeholder={day ? listMode ? "Paste up to 20 items, one per line…" : "Paste or type here…" : "Paste one or more IOCs — IPs, domains, URLs, hashes…"}
               aria-label="Search one or more IOCs"
               autoFocus
               spellCheck={false}
               autoComplete="off"
-              rows={3}
+              rows={day ? listMode ? 5 : 1 : 3}
               className="w-full resize-y bg-transparent pl-12 pr-28 py-4 text-white placeholder-zinc-700 text-sm focus:outline-none font-mono"
             />
             <button
@@ -114,16 +121,20 @@ export default function HomePage() {
               disabled={loading || !query.trim()}
               className="absolute right-3 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 text-xs font-medium px-4 py-2 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? "Searching…" : "Search"}
+              {loading ? "Searching…" : day ? <>Check <DayIcon name="arrow" /></> : "Search"}
             </button>
           </div>
           {loading && <SearchProgress stage={batch.previewing ? "Extracting input" : "Investigating"} startedAt={batch.startedAt} cancel={batch.cancel} />}
-          <p className="mt-2 text-center text-[11px] text-zinc-600">Paste free-form notes or a list; ThreatLens extracts up to 20 supported IOCs. Press Enter to search, Shift+Enter for a new line.</p>
+          {(!day || listMode) && <p className="mt-2 text-center text-[11px] text-zinc-600">Paste free-form notes or a list; ThreatLens extracts up to 20 supported IOCs. Press Enter to search, Shift+Enter for a new line.</p>}
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-3 text-xs">
-          <label className="text-zinc-500">Scan mode <select value={scanMode} onChange={(event) => { const mode = event.target.value as typeof scanMode; setScanMode(mode); writePreferences({ scanMode: mode }); }} className="ml-2 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-zinc-200"><option value="fast">Fast</option><option value="standard">Standard</option><option value="full">Full</option></select></label>
-          <details className="relative"><summary className="cursor-pointer rounded-lg border border-zinc-800 px-3 py-2 text-zinc-400">Provider exclusions ({excludedProviders.length})</summary><div className="absolute right-0 z-20 mt-2 w-52 space-y-2 rounded-xl border border-zinc-800 bg-zinc-950 p-3 shadow-xl">{["malwarebazaar", "urlhaus", "abuseipdb", "otx", "virustotal"].map((provider) => <label key={provider} className="flex items-center gap-2 text-zinc-300"><input type="checkbox" checked={excludedProviders.includes(provider)} onChange={(event) => setExcludedProviders((current) => event.target.checked ? [...current, provider] : current.filter((item) => item !== provider))} />{provider}</label>)}</div></details>
+        <div className="search-options flex flex-wrap items-center justify-center gap-3 text-xs">
+          <label className="text-zinc-500">{day && <DayIcon name="settings" />}<span className={day ? "sr-only" : undefined}>Scan mode </span><select value={scanMode} onChange={(event) => { const mode = event.target.value as typeof scanMode; setScanMode(mode); writePreferences({ scanMode: mode }); }} className="ml-2 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-zinc-200"><option value="fast">Fast</option><option value="standard">Standard</option><option value="full">Full</option></select></label>
+          {day && <button type="button" aria-pressed={listMode} onClick={() => {
+            setListMode(!listMode);
+            searchRef.current?.focus();
+          }}><DayIcon name="list" />{listMode ? "Compact input" : "Check a list"}</button>}
+          <details className="relative"><summary className="cursor-pointer rounded-lg border border-zinc-800 px-3 py-2 text-zinc-400">{day ? "Skip sources" : "Provider exclusions"} ({excludedProviders.length})</summary><div className="absolute right-0 z-20 mt-2 w-52 space-y-2 rounded-xl border border-zinc-800 bg-zinc-950 p-3 shadow-xl">{["malwarebazaar", "urlhaus", "abuseipdb", "otx", "virustotal"].map((provider) => <label key={provider} className="flex items-center gap-2 text-zinc-300"><input type="checkbox" checked={excludedProviders.includes(provider)} onChange={(event) => setExcludedProviders((current) => event.target.checked ? [...current, provider] : current.filter((item) => item !== provider))} />{provider}</label>)}</div></details>
         </div>
 
         {batch.recoverable && !batch.preview && <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 p-4 text-sm text-sky-200"><p>A previous batch can be recovered.</p><div className="mt-3 flex gap-2"><button onClick={batch.resume} className="rounded-lg bg-sky-600 px-3 py-2 text-xs text-white">Resume previous batch</button><button onClick={batch.discardRecovery} className="rounded-lg border border-sky-500/30 px-3 py-2 text-xs">Discard</button></div></div>}
@@ -135,7 +146,7 @@ export default function HomePage() {
         )}
 
         {/* Entity type hints (shown before the first search) */}
-        {!result && !batch.preview && !batch.error && (
+        {!result && !batch.preview && !batch.error && (!day || listMode) && (
           <div className="flex flex-wrap justify-center gap-2">
             {[
               "IP Address",
@@ -158,7 +169,7 @@ export default function HomePage() {
         )}
       </div>
 
-      {!result && !batch.preview && !loading && <div className="mt-8 w-full max-w-2xl"><StartPanel /></div>}
+      {!result && !batch.preview && !loading && <div className="start-container mt-8 w-full max-w-2xl"><StartPanel /></div>}
 
       {/* Investigation workspace — wider than the search box */}
       {result && (

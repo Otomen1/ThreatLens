@@ -1,4 +1,6 @@
 "use client";
+import { useAppearance } from "@/components/Appearance";
+import { DayIcon } from "@/components/DaybreakNav";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getWorkspaceStartSummary, type WorkspaceStartSummary } from "@/lib/api/workspace";
@@ -6,6 +8,7 @@ import { getFeedHome, type FeedItem } from "@/lib/api/threatFeed";
 import { useSessionIdentity } from "@/hooks/useSessionIdentity";
 import { LoadingRows } from "@/components/ui/Skeleton";
 export function StartPanel() {
+  const day = useAppearance() === "daybreak";
   const owner = useSessionIdentity();
   const [personal, setPersonal] = useState<{ owner: string; data: WorkspaceStartSummary } | null>(null);
   const [news, setNews] = useState<FeedItem[] | null>(null);
@@ -25,6 +28,45 @@ export function StartPanel() {
     return () => controller.abort();
   }, [owner, attempt]);
   const data = personal?.owner === owner ? personal.data : null;
+  if (day) return <section className="day-start" aria-label="Start here">
+    <div>
+      <div className="day-heading"><h2>Recent checks</h2>{owner && <Link href="/workspace">View all →</Link>}</div>
+      <div className="day-card">
+        {!owner ? <div className="day-welcome">
+          <DayIcon name="folder" /><h3>Pick up where you left off</h3>
+          <p>Sign in to open saved investigations, review rules and manage cases.</p>
+          <Link href="/login">Sign in →</Link>
+        </div> : data ? <>
+          {data.recent.map(record => <Link className="day-row" key={record.id} href={"/workspace/" + encodeURIComponent(record.id)}>
+            <span className="day-icon"><DayIcon name="folder" /></span>
+            <div><b>{record.title}</b><small>Updated {dateLabel(record.updated_at)}</small></div>
+            <span className="day-status">{record.status.replaceAll("_", " ")}</span>
+          </Link>)}
+          {!data.recent.length && data.availability.workspace && <p>No saved checks yet. Choose Save after a search to keep your result here.</p>}
+          <div className="day-counts">
+            <Link href="/workspace">{data.investigations ?? "—"} {data.investigations === 1 ? "investigation" : "investigations"}</Link>
+            <Link href="/detections">{data.draft_detections ?? "—"} draft {data.draft_detections === 1 ? "rule" : "rules"}</Link>
+            <Link href="/cases">{data.open_cases ?? "—"} open {data.open_cases === 1 ? "case" : "cases"}</Link>
+          </div>
+          {Object.entries(data.availability).filter(([, available]) => !available).map(([name]) =>
+            <p key={name}>{name} information unavailable. You can still search.</p>)}
+          {data.provider_issues.map(issue => <p key={issue.provider} className="text-amber-300">
+            {issue.provider} · {issue.code.replaceAll("_", " ")} <Link href="/dashboard">Diagnostics →</Link>
+          </p>)}
+        </> : privateError ? <p role="status">Saved checks unavailable.</p> : <LoadingRows rows={2} label="Loading saved work" />}
+      </div>
+    </div>
+    <div>
+      <div className="day-heading"><h2>Latest stories</h2><Link href="/threat-feed">Open feed →</Link></div>
+      <div className="day-card">
+        {news ? news.length ? news.map(item => <Link className="day-row day-story" key={item.id} href={"/threat-feed/" + encodeURIComponent(item.id)}>
+          <span className="day-thumbnail" aria-hidden="true" />
+          <div><small>{item.source_name} · {dateLabel(item.published_at)}</small><b>{item.title}</b></div>
+        </Link>) : <p>No collected reports yet.</p> : feedError ? <p role="status">Feed highlights unavailable.</p> : <LoadingRows rows={3} label="Loading stories" />}
+      </div>
+    </div>
+    {(privateError || feedError) && <button className="text-sky-300 underline" onClick={() => setAttempt(a => a + 1)}>Retry start panel</button>}
+  </section>;
   return <section aria-label="Start here" className="space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5 text-sm">
     <h2 className="font-medium text-white">Start here</h2>
     {!owner ? <p className="text-zinc-400"><Link href="/login" className="underline">Sign in</Link> to continue saved work. Searching never saves an investigation automatically.</p> : data ? <>
@@ -38,4 +80,11 @@ export function StartPanel() {
     {news ? <ul className="space-y-2">{news.map((item) => <li key={item.id}><Link className="text-zinc-400 hover:text-sky-300 focus-visible:outline" href={`/threat-feed/${encodeURIComponent(item.id)}`}>{item.title}</Link></li>)}{!news.length && <li className="text-zinc-500">No collected reports yet.</li>}</ul> : feedError ? <p>Feed highlights unavailable.</p> : <LoadingRows rows={2} label="Loading feed highlights" />}
     {(privateError || feedError) && <button className="text-sky-300 underline" onClick={() => setAttempt((a) => a + 1)}>Retry start panel</button>}
   </section>;
+}
+
+function dateLabel(value: string) {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime())
+    ? date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
+    : "Date unavailable";
 }

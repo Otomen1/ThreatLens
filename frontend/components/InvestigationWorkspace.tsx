@@ -80,7 +80,7 @@ export function InvestigationWorkspace({ data, timestamp, onInvestigateRelated, 
     <div className="w-full space-y-4 text-left" role="main" aria-label="Investigation workspace">
       {/* ── 0. Save to Workspace (Phase 8.0 — persistence, separate from search) ── */}
       {summary && (
-        <div className="w-full">
+        <div className="workflow-actions w-full">
           <WorkflowStrip data={data} pkg={pkg} savedId={savedId} onSaved={onSaved} generate={() => setGenerationSignal((s) => s + 1)} />
         </div>
       )}
@@ -99,7 +99,7 @@ export function InvestigationWorkspace({ data, timestamp, onInvestigateRelated, 
 
       {/* ── 2. Investigation assessment (reasoning headline) ──────── */}
       {summary && <InvestigationSummaryCard summary={summary} />}
-      {summary && <details open={!preferences.collapsed.includes("assessment")} onToggle={(event) => rememberSection("assessment", event.currentTarget.open)}><summary className="cursor-pointer text-xs text-zinc-400">Assessment overview</summary><ResultOverview data={data} summary={summary} scope={scope} /></details>}
+      {summary && <details className="assessment-details" open={!preferences.collapsed.includes("assessment")} onToggle={(event) => rememberSection("assessment", event.currentTarget.open)}><summary className="cursor-pointer text-xs text-zinc-400">Assessment overview</summary><ResultOverview data={data} summary={summary} scope={scope} /></details>}
 
       <ProviderAgreementCard result={threat_intelligence} />
 

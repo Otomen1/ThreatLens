@@ -84,7 +84,7 @@ export function AppEnhancements({ children }: { children: React.ReactNode }) {
   return (
     <ToastProvider>
       {progress && <div role="progressbar" aria-label="Loading page" className="route-progress fixed left-0 right-0 top-14 z-[60] h-0.5 overflow-hidden bg-sky-950"><span className="block h-full w-1/3 bg-sky-400" /></div>}
-      <div key={pathname} data-app-content>{children}</div>
+      <div key={pathname} data-app-content data-route={pathname}>{children}</div>
       <TableHeadings />
       <Suspense fallback={null}><ListNavigationRecovery /></Suspense>
       {showTop && <button type="button" aria-label="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })} className="fixed bottom-5 left-5 z-30 rounded-full border border-zinc-700 bg-zinc-900/95 px-3 py-2 text-xs text-zinc-300 shadow-xl hover:bg-zinc-800">↑ Top</button>}

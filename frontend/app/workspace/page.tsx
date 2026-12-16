@@ -1,5 +1,6 @@
 "use client";
 
+import { WorkHeader } from "@/components/experience/WorkHeader";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -98,7 +99,7 @@ export default function WorkspacePage() {
   return (
     <main data-list-ready={hydrated && state.kind === "ready" && !updating} className="min-h-screen px-4 py-10 sm:py-14">
       <div className="w-full max-w-4xl mx-auto space-y-6">
-        <header>
+        <WorkHeader>
           <Link href="/" className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors">
             ← Back to Search
           </Link>
@@ -109,7 +110,7 @@ export default function WorkspacePage() {
             Saved investigations — stored in the configured database, searchable, and filterable.
             Nothing here is recomputed; every record is a snapshot of a completed investigation.
           </p>
-        </header>
+        </WorkHeader>
 
         <div className="flex flex-wrap gap-2">
           <input

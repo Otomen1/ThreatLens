@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { createClient } from "@/lib/supabase/browser";
 import { useOwnerSession } from "@/components/OwnerSessionProvider";
+import { DaybreakNav } from "./DaybreakNav";
 import { AppearancePicker, useAppearance } from "@/components/Appearance";
 import { getNavigationSummary, type NavigationSummary } from "@/lib/api";
 
@@ -82,7 +83,8 @@ function NavMenu({ name, label, href, items, pathname, openMenu, setOpenMenu, co
 }
 
 export function AppNav() {
-  const slate = useAppearance() === "midnight-slate";
+  const appearance = useAppearance();
+  const slate = appearance === "midnight-slate";
   const pathname = usePathname();
   const router = useRouter();
   const navRef = useRef<HTMLElement>(null);
@@ -143,6 +145,10 @@ export function AppNav() {
 
   const closeMobile = () => setMobileOpen(false);
   const workspaceCounts: Record<string, number> = summary ? { "/workspace": summary.investigations, "/detections": summary.draft_detections, "/cases": summary.open_cases } : {};
+  if (appearance === "daybreak") {
+    return <DaybreakNav pathname={pathname} signedIn={signedIn} signOut={signOut}
+      workspace={WORKSPACE_LINKS} counts={workspaceCounts} intelligence={INTELLIGENCE_LINKS} />;
+  }
   return (
     <nav ref={navRef} className="app-navigation sticky top-0 z-40 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur" aria-label="Primary navigation">
       <div className="app-navigation-bar mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">

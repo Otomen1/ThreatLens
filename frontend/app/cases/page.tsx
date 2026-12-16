@@ -1,4 +1,5 @@
 "use client";
+import { WorkHeader } from "@/components/experience/WorkHeader";
 import { FilterSummary } from "@/components/ui/FilterSummary";
 import { useListFilters } from "@/hooks/useListFilters";
 
@@ -89,7 +90,7 @@ export default function CasesPage() {
   return (
     <main data-list-ready={hydrated && state.kind === "ready" && !updating} className="min-h-screen px-4 py-10 sm:py-14">
       <div className="w-full max-w-4xl mx-auto space-y-6">
-        <header>
+        <WorkHeader>
           <Link href="/" className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors">
             ← Back to Search
           </Link>
@@ -100,7 +101,7 @@ export default function CasesPage() {
             Operational cases that organize saved Workspace investigations by reference. A case
             never duplicates an investigation&apos;s content.
           </p>
-        </header>
+        </WorkHeader>
 
         <NewCaseForm
           creating={creating}
