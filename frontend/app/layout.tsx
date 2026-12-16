@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import "./midnight-slate.css";
 import "./daybreak.css";
+import "./daybreak-feed.css";
 
 import { SystemStatus } from "@/components/SystemStatus";
 import { AppNav } from "@/components/AppNav";

@@ -123,16 +123,59 @@ test("Daybreak news keeps the table, regional links and mobile navigation", asyn
   await page.getByLabel("Appearance", { exact: true }).selectOption("daybreak");
   await expect(page.getByRole("heading", { name: "Latest stories" })).toBeVisible();
   await page.getByRole("link", { name: /Open feed/ }).click();
-  await expect(page.locator(".day-briefing h2").first()).toHaveText(title);
+  const stories = page.locator(".story-list article");
+  await expect(stories).toHaveCount(5);
+  await expect(stories.first().locator(".story-title")).toContainText(title);
+  await expect(stories.first().locator("img")).toHaveAttribute("src", "/daybreak/topics/official-advisory.webp");
+  await stories.first().getByRole("button", { name: /^Bookmark / }).click();
+  await expect(stories.first().getByRole("button", { name: /^Remove bookmark/ })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: /Show 5 more/ }).click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(stories).toHaveCount(10);
   await expect(page.getByRole("table", { name: "Latest 10 news" })).toBeVisible();
-  await expect(page.locator(".day-briefing section a")).toHaveCount(3);
+  await expect(page.locator(".day-briefing a")).toHaveCount(3);
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 920 });
     await expect(page.getByLabel("Appearance", { exact: true })).toHaveValue("daybreak");
     await expect.poll(() => page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
+    await page.evaluate(() => window.scrollTo(0, 0));
     if (process.env.THREATLENS_VISUAL_CHECK) await page.screenshot({ path: "test-results/day-feed-" + width + ".png" });
   }
   await page.getByRole("link", { name: "Vulnerabilities", exact: true }).click();
   await expect(page.getByText(vulnerability.id, { exact: true }).first()).toBeVisible();
+  await expect(page.getByLabel("Vulnerability activity")).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 920 });
+    await expect.poll(() => page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
+    if (process.env.THREATLENS_VISUAL_CHECK) await page.screenshot({ path: "test-results/day-vuln-" + width + ".png" });
+  }
   expect(errors).toEqual([]);
+});
+
+test("Daybreak shows stories before the activity brief and opens a cold vulnerability tab immediately", async ({ page }) => {
+  const { requests } = await fixtures(page);
+  let releaseBrief!: () => void;
+  let releaseRecords!: () => void;
+  const brief = new Promise<void>(resolve => { releaseBrief = resolve; });
+  const records = new Promise<void>(resolve => { releaseRecords = resolve; });
+  await page.route("**/api/v1/threat-feed/activity**", async route => { await brief; await route.fallback(); });
+  await page.route("**/api/v1/threat-feed/vulnerabilities**", async route => { await records; await route.fallback(); });
+  await page.addInitScript(() => localStorage.setItem("threatlens:appearance:v1", "daybreak"));
+  await page.goto("/threat-feed");
+  await expect(page.locator(".story-list article")).toHaveCount(5);
+  await expect(page.getByText("Loading stored activity…")).toBeVisible();
+  await page.getByText("Filters ▾", { exact: true }).click();
+  await expect(page.getByLabel("Search threat feed", { exact: true })).toBeVisible();
+  await page.getByText("Filters ▾", { exact: true }).click();
+  await page.getByRole("link", { name: "Vulnerabilities", exact: true }).click();
+  await expect(page.getByText("Loading vulnerabilities…")).toBeVisible();
+  await expect(page.getByLabel("Vulnerability severity")).toBeVisible();
+  releaseRecords();
+  await expect(page.getByText(vulnerability.id, { exact: true }).first()).toBeVisible();
+  releaseBrief();
+  await page.getByRole("link", { name: "News", exact: true }).click();
+  await expect(page.locator(".story-list article")).toHaveCount(5);
+  expect(requests.filter(path => path.endsWith("/home"))).toHaveLength(1);
+  expect(requests.some(path => path.endsWith("/refresh"))).toBe(false);
 });

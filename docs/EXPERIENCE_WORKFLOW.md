@@ -27,6 +27,21 @@ Switching the interface does not submit a search, save a record, generate rules
 or start collection. Navigation and reloading still follow the normal page
 lifecycle. Save work you need to keep before leaving a page.
 
+## Daybreak feed
+
+News shows the first five of the latest ten matching stories. **Show more**
+reveals the remaining stories from the same saved response without contacting
+publishers. The oldest-first choice reverses that set of ten. Regional and
+category lists still use server pagination. The artwork uses the article topic
+and a few headline cues for illustration only. It never changes the category,
+severity or evidence. The right column moves below the list on small screens.
+
+Open **Filters** for search within a tab, publisher filters, saved presets and
+display options. **Refresh** separates reloading saved data from collecting
+from external sources. The activity brief loads independently of the article
+list. On the Vulnerabilities tab, narrow screens stack the visible fields of
+each record. A missing exploitation report does not establish safety.
+
 ## Investigate, save, generate, review, export
 
 Progress reports extraction, confirmation and investigation stages with elapsed

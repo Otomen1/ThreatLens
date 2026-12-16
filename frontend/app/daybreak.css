@@ -124,6 +124,18 @@
 .day-heading a,.day-welcome a,.day-counts { font-weight: 600; font-size: 14px; color: var(--purple); }
 .day-card { flex: 1; background: white; border: 1px solid var(--line); border-radius: 21px; padding: 0 24px; }
 .day-card > p { padding-block: 16px; font-size: 14px; }
+.day-start .day-card > div[role="status"] {
+  height: 100%;
+  min-height: 168px;
+  justify-content: center;
+}
+.day-start .day-card .search-loading-tile {
+  color: var(--purple);
+  background: var(--wash);
+  border-color: transparent;
+  border-radius: 50%;
+}
+.day-start .search-loading-tile::after { border-color: #b6a2eb; }
 .day-row { min-height: 78px; padding: 14px 0; gap: 15px; }
 .day-row + .day-row,.day-counts { border-top: 1px solid var(--line); }
 .day-row div { flex: 1; min-width: 0; }
@@ -131,9 +143,8 @@
 .day-row small { color: var(--soft); font-size: 13px; }
 .day-story { min-height: 112px; }
 .day-story b { line-height: 1.32; margin-top: 6px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.day-thumbnail { width: 92px; height: 74px; border-radius: 12px; flex: none; background: center/cover url(/daybreak/iris.webp); }
-.day-story:nth-child(2) .day-thumbnail { background-image: url(/daybreak/peach.webp); }
-.day-story:nth-child(3) .day-thumbnail { background-image: url(/daybreak/mint.webp); }
+.topic-art { width: 76px; height: 76px; border-radius: 13px; flex: none; }
+.feed-detail-header .topic-art { float: right; margin: 0 0 12px 16px; }
 .day-icon,.day-status { flex: none; background: var(--wash); color: var(--purple); display: grid; place-items: center; border-radius: 99px; }
 .day-icon { width: 40px; height: 40px; }
 .day-row:nth-child(2n) .day-icon { background: #dff5ef; color: #206855; }
@@ -144,16 +155,6 @@
 .day-welcome p { color: var(--soft); max-width: 380px; }
 
 /* Reader, workspace and personal tools */
-.day-briefing { display: grid; grid-template-columns: minmax(0,1.8fr) minmax(0,1fr); gap: 22px; }
-.day-briefing article { background: #fff1df url(/daybreak/sunset.webp) center/100% 100%; padding: 34px; border-radius: 23px; }
-.day-briefing article span { font-size: 14px; color: #754331; }
-[data-appearance=daybreak] .day-briefing article h2 {
-  max-width: 78%; font-size: clamp(23px,2.2vw,32px); line-height: 1.2; margin-block: 12px 22px;
-  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
-}
-.day-briefing .day-card { padding-block: 22px; }
-.day-briefing .day-card a { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.day-briefing article > a,.day-briefing .day-card span { font-weight: 600; color: var(--purple); }
 .day-work-links { margin-top: 20px; color: var(--soft); font-size: 14px; font-weight: 600; flex-wrap: wrap; }
 .day-work p { margin-top: 8px; color: var(--soft); }
 [data-appearance=daybreak] {
@@ -217,7 +218,7 @@
   [data-appearance=daybreak] .search-panel { background-size: cover; }
 }
 @media(max-width: 850px) {
-  .day-start,.day-briefing { grid-template-columns: minmax(0,1fr); }
+  .day-start { grid-template-columns: minmax(0,1fr); }
   .day-bar { width: 93%; flex-wrap: wrap; height: 106px; align-content: center; gap: 8px; }
   .day-links { order: 3; width: 100%; justify-content: space-between; }
   .day-logo { font-size: 20px; gap: 6px; }
@@ -238,13 +239,11 @@
   .day-account select { max-width: 95px; padding-inline: 4px; }
   .day-work-links { gap: 2px; font-size: 13px; }
   .day-work-links a { padding: 9px 8px; }
-  .day-briefing article { padding: 24px; background-image: linear-gradient(90deg,#fff1df 5%,#fff1df90),url(/daybreak/sunset.webp); background-size: cover; }
-  [data-appearance=daybreak] .day-briefing article h2 { max-width: 100%; }
   .day-heading h2 { font-size: 20px; }
   .day-card { padding: 0 15px; }
   .day-row { gap: 10px; }
   .day-row b { font-size: 14px; }
-  .day-thumbnail { width: 64px; height: 66px; }
+  .topic-art { width: 56px; height: 56px; }
   .day-status { font-size: 11px; padding: 4px 7px; }
   .day-welcome { padding: 14px 6px; min-height: 210px; }
   [data-appearance=daybreak] .search-page { padding-top: 8px; }

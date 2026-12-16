@@ -1,5 +1,8 @@
 "use client";
 
+import { useAppearance } from "@/components/Appearance";
+import { TopicArt } from "./TopicArt";
+import { useRowBookmarks } from "./DaybreakFeed";
 import Link from "next/link";
 import { TargetingBadge } from "./FeedFilters";
 import type { CSSProperties } from "react";
@@ -13,6 +16,31 @@ import { FeedBadge, FeedSeverityBadge } from "./FeedBadge";
 export function NewsTable({ title, items, total, offset = 0, rowSelection, showRegion = true }: { title: string; items: FeedItem[]; total: number; offset?: number; rowSelection?: FeedRowSelection; showRegion?: boolean }) {
   const { display, reading } = useFeedDisplay();
   const show = (key: string) => !display.hidden.news?.includes(key);
+  const day = useAppearance() === "daybreak";
+  const bookmark = useRowBookmarks("news", day);
+  if (day) return <section className="story-list" role="table" aria-label={title}>
+    {!items.length && <p className="p-6 text-sm">No matching reports yet.</p>}
+    {items.map(item => <article key={item.id} role="row" data-density={display.density}>
+      <div role="cell"><TopicArt item={item} /></div>
+      <div role="cell" className="min-w-0 flex-1">
+        <div className="story-meta">
+          {show("category") && <span className="story-topic" data-topic={item.topic}>{item.topic.replaceAll("_", " ")}</span>}
+          {show("source") && <span>{item.source_name}</span>}
+          {show("age") && <FeedDate value={item.published_at} relative />}
+          {showRegion && <span>{NEWS_REGION_DETAILS[item.region].label}</span>}
+          {show("severity") && item.severity && <FeedSeverityBadge severity={item.severity} />}
+        </div>
+        <Link className="story-title" data-read={reading.has("news:" + item.id)} href={"/threat-feed/" + encodeURIComponent(item.id)}>
+          <ReadDot kind="news" id={item.id} />{item.title}
+        </Link>
+        <TargetingBadge evidence={item.targeting_evidence} />
+      </div>
+      <div role="cell" className="story-actions">
+        {rowSelection && <FeedRowCheckbox {...rowSelection} id={item.id} title={item.title} />}
+        {bookmark(item)}<PreviewButton kind="news" id={item.id} title={item.title} />
+      </div>
+    </article>)}
+  </section>;
   const grid = ["24px", "minmax(220px,1fr)", show("source") ? "130px" : "", show("age") ? "80px" : "", show("category") ? "110px" : "", show("severity") ? "80px" : "", "36px"].filter(Boolean).join(" ");
   const spacing = display.density === "comfortable" ? "py-5" : "py-3";
   return <section style={{ "--feed-grid": grid } as CSSProperties} className="feed-news-list overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950">

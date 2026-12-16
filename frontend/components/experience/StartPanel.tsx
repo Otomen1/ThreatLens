@@ -1,12 +1,16 @@
 "use client";
 import { useAppearance } from "@/components/Appearance";
 import { DayIcon } from "@/components/DaybreakNav";
+import { TopicArt } from "@/components/threat-feed/TopicArt";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getWorkspaceStartSummary, type WorkspaceStartSummary } from "@/lib/api/workspace";
+import { readFeedHomeCache } from "@/lib/threatFeedCache";
+import { latestNews } from "@/lib/newsFeed";
 import { getFeedHome, type FeedItem } from "@/lib/api/threatFeed";
 import { useSessionIdentity } from "@/hooks/useSessionIdentity";
 import { LoadingRows } from "@/components/ui/Skeleton";
+import { SearchLoading } from "@/components/ui/SearchLoading";
 export function StartPanel() {
   const day = useAppearance() === "daybreak";
   const owner = useSessionIdentity();
@@ -17,6 +21,13 @@ export function StartPanel() {
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
+    const cached = readFeedHomeCache({ hours: 168, limit_per_region: 10 });
+    const headlines = cached?.freshness === "fresh" ? latestNews(cached.response).slice(0, 3) : [];
+    if (headlines.length === 3) {
+      setNews(headlines);
+      setFeedError(false);
+      return;
+    }
     void getFeedHome({ limit_per_region: 3 }, { signal: controller.signal }).then((r) => { if (!r.sections) throw new Error("Invalid feed response"); if (!controller.signal.aborted) { setNews(Object.values(r.sections).flatMap((s) => s.items).sort((a, b) => b.published_at.localeCompare(a.published_at)).slice(0, 3)); setFeedError(false); } }).catch(() => { if (!controller.signal.aborted) setFeedError(true); });
     return () => controller.abort();
   }, [attempt]);
@@ -53,16 +64,16 @@ export function StartPanel() {
           {data.provider_issues.map(issue => <p key={issue.provider} className="text-amber-300">
             {issue.provider} · {issue.code.replaceAll("_", " ")} <Link href="/dashboard">Diagnostics →</Link>
           </p>)}
-        </> : privateError ? <p role="status">Saved checks unavailable.</p> : <LoadingRows rows={2} label="Loading saved work" />}
+        </> : privateError ? <p role="status">Saved checks unavailable.</p> : <SearchLoading label="Loading recent checks…" />}
       </div>
     </div>
     <div>
       <div className="day-heading"><h2>Latest stories</h2><Link href="/threat-feed">Open feed →</Link></div>
       <div className="day-card">
         {news ? news.length ? news.map(item => <Link className="day-row day-story" key={item.id} href={"/threat-feed/" + encodeURIComponent(item.id)}>
-          <span className="day-thumbnail" aria-hidden="true" />
+          <TopicArt item={item} />
           <div><small>{item.source_name} · {dateLabel(item.published_at)}</small><b>{item.title}</b></div>
-        </Link>) : <p>No collected reports yet.</p> : feedError ? <p role="status">Feed highlights unavailable.</p> : <LoadingRows rows={3} label="Loading stories" />}
+        </Link>) : <p>No collected reports yet.</p> : feedError ? <p role="status">Feed highlights unavailable.</p> : <SearchLoading label="Loading latest stories…" />}
       </div>
     </div>
     {(privateError || feedError) && <button className="text-sky-300 underline" onClick={() => setAttempt(a => a + 1)}>Retry start panel</button>}

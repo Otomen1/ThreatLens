@@ -69,7 +69,10 @@ test("column choices and spacing persist, preview distinguishes not-rated record
   await page.getByRole("checkbox", { name: "Affected product" }).uncheck();
   await page.getByLabel("Table spacing").selectOption("comfortable");
   await expect(page.getByRole("columnheader", { name: "Affected product" })).toHaveCount(0);
-  await page.reload(); await expect(page.getByRole("columnheader", { name: "Affected product" })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("columnheader", { name: "CVE / Title" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Feed toolbar" })).toHaveCount(1);
+  await expect(page.getByRole("columnheader", { name: "Affected product" })).toHaveCount(0);
   await page.getByText("More options", { exact: true }).click();
   await page.getByText("Table display options", { exact: true }).click();
   await expect(page.getByLabel("Table spacing")).toHaveValue("comfortable");

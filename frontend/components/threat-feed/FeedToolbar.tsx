@@ -1,5 +1,7 @@
 "use client";
 
+import { useFeedParams } from "./FeedPanelContext";
+import { RefreshMenu } from "./DaybreakFeed";
 import type { ReactNode } from "react";
 import type { FeedRegion } from "@/lib/api/threatFeed";
 import type { FeedTable } from "@/lib/feedDisplay";
@@ -8,8 +10,24 @@ import { FeedPresets } from "./FeedPresets";
 import { FeedTableControls } from "./FeedExperience";
 
 /** Primary filters stay visible; optional presentation controls share one disclosure. */
-export function FeedToolbar({ table, region, children, actions }: { table: FeedTable; region?: FeedRegion; children: ReactNode; actions?: ReactNode }) {
+export function FeedToolbar({ table, region, children, actions, quick }: { quick?: ReactNode; table: FeedTable; region?: FeedRegion; children: ReactNode; actions?: ReactNode }) {
   const view = table === "news" ? "news" : table === "vulnerability" ? "vulnerabilities" : "iocs";
+  const params = useFeedParams();
+  const active = (table === "news" ? ["query", "topic", "source"] : ["query", "source"])
+    .filter(name => params.get(name)).length;
+  if (quick) return <section aria-label="Feed toolbar" className="day-toolbar">
+    {quick}
+    <details className="day-filters">
+      <summary className="feed-control">Filters{active > 0 ? " (" + active + ")" : ""} ▾</summary>
+      <div className="space-y-3">
+        {children}
+        <FeedFilters newsRegion={region} />
+        <FeedPresets view={view} region={region} />
+        <FeedTableControls table={table} />
+      </div>
+    </details>
+    <RefreshMenu actions={actions} />
+  </section>;
   return <section aria-label="Feed toolbar" className="feed-toolbar space-y-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 sm:p-4">
     {children}
     <div className="flex flex-wrap items-start justify-between gap-3">

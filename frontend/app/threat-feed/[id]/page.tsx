@@ -1,5 +1,7 @@
 "use client";
 
+import { TopicArt } from "@/components/threat-feed/TopicArt";
+import { useAppearance } from "@/components/Appearance";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -15,6 +17,7 @@ import { markViewed } from "@/lib/threatFeedState";
 import { NEWS_REGION_DETAILS } from "@/lib/newsFeed";
 
 export default function ThreatFeedDetailPage() {
+  const day = useAppearance() === "daybreak";
   const { id } = useParams<{ id: string }>();
   const [item, setItem] = useState<FeedItem | null>(null);
   const [error, setError] = useState("");
@@ -27,6 +30,7 @@ export default function ThreatFeedDetailPage() {
     <Link href="/threat-feed" className="inline-block text-sm text-sky-300 hover:underline">← Back to Threat Feed</Link>
     {error ? <p role="alert" className="feed-notice feed-notice-warning mt-6">{error}</p> : !item ? <LoadingRows rows={4} label="Loading report…" /> : <>
       <header className="feed-detail-header mt-6">
+        {day && <TopicArt item={item} />}
         <div className="mb-3 flex flex-wrap gap-2"><FeedBadge>{item.topic.replaceAll("_", " ")}</FeedBadge><FeedSeverityBadge severity={item.severity ?? null} /></div>
         <h1>{item.title}</h1>
         <p className="mt-3 text-sm text-zinc-400">{item.source_name} · <FeedDate value={item.published_at} /></p>

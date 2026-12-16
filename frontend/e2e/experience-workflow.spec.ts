@@ -168,6 +168,30 @@ test("server cooldown blocks retry and refresh without provider calls", async ({
   await expect(page.getByText(/Requests are cooling down until/)).toBeVisible(); expect(attempts).toBe(1);
 });
 
+test("Daybreak shows independent animated loaders and respects reduced motion", async ({ page }) => {
+  await mockOwnerSignIn(page);
+  await page.addInitScript(() => localStorage.setItem("threatlens:appearance:v1", "daybreak"));
+  let finishNews!: () => void, finishWork!: () => void;
+  const news = new Promise<void>(resolve => { finishNews = resolve; });
+  const work = new Promise<void>(resolve => { finishWork = resolve; });
+  await page.route("**/api/v1/threat-feed/home?*", async route => { await news; await route.fallback(); });
+  await page.route("**/api/v1/workspace/start-summary", async route => { await work; await route.fallback(); });
+  await page.goto("/");
+  const cards = page.locator(".day-start");
+  const lenses = cards.locator(".search-loading-lens");
+  await expect(lenses).toHaveCount(2);
+  await expect(cards.locator(".skeleton")).toHaveCount(0);
+  await expect(lenses.first()).toHaveCSS("animation-name", "search-loading-scan");
+  finishNews();
+  await expect(cards.getByText("No collected reports yet.")).toBeVisible();
+  await expect(cards.getByText("Loading recent checks…")).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(lenses).toHaveCSS("animation-name", "none");
+  finishWork();
+  await expect(cards.getByText(/No saved checks yet/)).toBeVisible();
+  await expect(lenses).toHaveCount(0);
+});
+
 test("Daybreak retains input, real saved work and owner navigation on mobile", async ({ page }) => {
   await mockOwnerSignIn(page);
   await page.route("**/api/v1/threat-feed/home?*", route => route.fulfill({ json: {

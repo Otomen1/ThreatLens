@@ -1,0 +1,127 @@
+/* Daybreak reader. The same filters, selection and preview actions serve both layouts. */
+[data-appearance="daybreak"] {
+  & .feed-header-slot .threat-feed-frame { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  & .feed-header-slot form { margin: 0; width: min(60%, 540px); }
+  & [aria-label="Threat Feed views"][data-docked=false] { padding-bottom: 0; }
+  & [aria-label="Threat Feed views"][data-docked=false] a { border-radius: 0; padding: 8px 6px 14px; margin-right: 12px; }
+  & [aria-label="Threat Feed views"][data-docked=false] a[aria-current] {
+    box-shadow: inset 0 -3px #704aca;
+    background: transparent;
+  }
+  & .feed-page { padding-top: 18px; }
+  & .feed-page .feed-control { font-size: 14px; font-weight: 500; border-radius: 11px; }
+  & .feed-page [aria-label="Report selection"] { border: none; padding: 0; }
+  & .feed-page [aria-label="News listing"] { min-width: 0; }
+  & .day-toolbar :is(select, input, summary) { font-size: 14px; cursor: pointer; }
+  & .day-toolbar input { cursor: text; }
+  & .day-toolbar > select { width: auto; padding: 8px 10px; border-radius: 11px; min-width: 0; }
+  & .day-toolbar h2 { font-size: 22px; }
+  & .day-toolbar .day-filters > div > .grid { grid-template-columns: repeat(auto-fit,minmax(min(165px,100%),1fr)); }
+  & .day-toolbar .day-filters input { grid-column: auto; }
+  & .day-toolbar .day-filters :is(input, select) { min-width: 0; }
+  & .day-toolbar [aria-label="Vulnerability categories"] { margin-right: auto; gap: 3px; }
+  & [aria-label="Vulnerability categories"] button { background: none; border: none; padding-inline: 12px; border-radius: 24px; }
+  & [aria-label="Vulnerability categories"] button[aria-pressed=true] { color: var(--purple) !important; background: var(--wash) !important; }
+  & .vulnerability-page .feed-table { background: white; }
+  & .vulnerability-page thead { background: #f4f2f8; }
+  & .vulnerability-page th { font-weight: 600; font-size: 13px; }
+  & .vulnerability-page :is(th,td) { padding-inline: 12px; }
+  & .vulnerability-page td { font-size: 14px; }
+  & .vulnerability-page .feed-row-title a { font: 600 15px "Segoe UI",sans-serif; }
+  & .vulnerability-page .feed-title-clamp { font-size: 13px; margin-top: 4px; }
+  & .vulnerability-page .feed-badge { border: 0; border-radius: 7px; font-size: 12px; font-weight: 600; padding: 4px 8px; text-transform: capitalize; }
+  & .story-actions .feed-preview-button { border: 0; background: transparent; }
+  & .story-actions button:hover { background: var(--wash); color: var(--purple); }
+  & .news-sidebar [id^="news-category-"] { padding: 6px 10px; background: #f5f3f8; border: 0; border-radius: 8px; font-size: 13px; }
+  & .news-sidebar [id^="news-category-"] span { display: none; }
+  & .news-sidebar .feed-brief { overflow-wrap: anywhere; }
+  & .news-sidebar > section h2 { font-size: 18px; }
+}
+.story-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(256px,27%); gap: 24px; align-items: start; }
+.day-toolbar,.story-selection,.story-actions,.story-meta,.day-metrics,.day-metrics > div,.day-briefing a {
+  display: flex; align-items: center; gap: 10px;
+}
+.day-toolbar,.story-selection,.story-meta { flex-wrap: wrap; }
+.day-toolbar { position: relative; }
+.day-filters > div,.day-refresh > div {
+  background: white; padding: 18px; border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: 0 8px 25px #4936810a;
+}
+.day-filters[open],.day-refresh[open] { flex: 1 0 100%; order: 1; }
+.day-filters[open] summary,.day-refresh[open] > summary { color: var(--purple); margin-bottom: 8px; }
+.day-refresh > div { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.day-refresh details { flex: 1 0 100%; }
+.story-selection { justify-content: space-between; }
+.collection-time { font-size: 13px; color: var(--soft); }
+.story-list,.news-sidebar > section,.day-metrics {
+  border-radius: 20px; background: white; border: 1px solid var(--line);
+}
+.story-list { padding: 0 18px; }
+.story-list article { display: flex; align-items: center; gap: 14px; padding: 16px 0; }
+.story-list article[data-density=comfortable] { padding-block: 24px; }
+.story-list article + article { border-top: 1px solid var(--line); }
+.story-meta { color: var(--soft); gap: 5px 10px; font-size: 12px; }
+.story-topic { text-transform: capitalize; color: #53349c; font-weight: 600; background: var(--wash); padding: 3px 8px; border-radius: 7px; }
+.story-topic:is([data-topic=malware],[data-topic=scam]) { background: #dff4ed; color: #146451; }
+.story-topic:is([data-topic=ransomware],[data-topic=active_exploitation]) { background: #ffe6ec; color: #a22448; }
+.story-topic:is([data-topic=breach],[data-topic=vulnerability]) { background: #e5efff; color: #315994; }
+.story-title { display: block; margin-top: 6px; font-weight: 600; font-size: 17px; letter-spacing: -.018em; line-height: 1.38; }
+.story-title[data-read=true] { font-weight: 400; }
+.story-actions { gap: 2px; }
+.story-save { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: var(--soft); }
+.story-save[aria-pressed=true] { color: var(--purple); }
+.story-more { width: 100%; color: var(--purple); font-size: 14px; font-weight: 600; }
+.news-sidebar { min-width: 0; display: grid; gap: 16px; }
+.news-sidebar > section { min-width: 0; padding: 20px; }
+.news-sidebar .story-activity {
+  background: #efeaff url(/daybreak/ridge.webp) center bottom / 100% 88px no-repeat; padding-bottom: 96px;
+  border: none; color: var(--soft); font-size: 13px;
+}
+.story-activity h2 { color: var(--ink); margin-bottom: 12px; }
+.story-activity b,.day-metrics b { font-size: 30px; color: var(--ink); display: block; font-weight: 600; letter-spacing: -1px; line-height: 1.25; }
+.day-briefing a { justify-content: space-between; font-size: 15px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.day-briefing a:last-child { padding-bottom: 0; border: 0; }
+.day-briefing span { color: var(--purple); font-weight: 600; }
+.news-sidebar .grid { display: flex; flex-wrap: wrap; }
+.day-metrics { padding-block: 20px; gap: 0; }
+.day-metrics > div { flex: 1; padding-inline: 24px; color: var(--soft); font-size: 14px; gap: 16px; }
+.day-metrics > div + div { border-left: 1px solid var(--line); }
+.day-metrics svg { width: 46px; height: 46px; padding: 11px; border-radius: 16px; color: var(--purple); background: var(--wash); }
+.day-metrics > div:nth-child(2) svg { color: #894912; background: #fff0dc; }
+.day-metrics > div:nth-child(3) svg { color: #a22448; background: #ffe6ec; }
+@media(max-width:1000px) {
+  .story-layout { grid-template-columns: minmax(0,1fr); }
+  .news-sidebar { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .day-metrics > div { padding-inline: 12px; font-size: 13px; }
+}
+@media(max-width:730px) {
+  [data-appearance=daybreak] .feed-header-slot .threat-feed-frame { display: block; }
+  [data-appearance=daybreak] .feed-header-slot form { width: 100%; }
+  [data-appearance=daybreak] [aria-label="Threat Feed views"][data-docked=false] a { margin: 0; padding: 8px 3px; font-size: 13px; }
+  .news-sidebar { grid-template-columns: minmax(0,1fr); }
+  .day-toolbar { gap: 6px; }
+  .day-toolbar h2 { width: 100%; }
+  .day-metrics svg { display: none; }
+  .day-metrics b { font-size: 23px; }
+  .day-metrics > div { align-self: stretch; align-items: flex-start; padding-inline: 9px; font-size: 12px; }
+  .story-list { padding-inline: 12px; }
+  .story-list article { display: grid; grid-template-columns: 54px minmax(0,1fr); align-items: start; gap: 8px 12px; }
+  .story-list .story-actions { grid-column: 2; justify-self: end; gap: 8px; }
+  .story-title { font-size: 16px; }
+  .story-list .topic-art { width: 54px; height: 54px; }
+}
+
+@media(max-width:730px) {
+  [data-appearance=daybreak] .vulnerability-page {
+    & .feed-table table, & .feed-table tbody { display: block; }
+    & .feed-table thead {
+      position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%);
+    }
+    & .feed-table tbody tr { display: grid; grid-template-columns: minmax(0,1fr); padding: 12px 0; }
+    & .feed-table tbody td { min-width: 0; padding: 6px 14px; }
+    & td[data-field] { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; font-size: 13px; }
+    & td[data-field]::before { content: attr(data-field); flex: 0 0 88px; color: var(--soft); font-weight: 600; }
+    & td[data-field] .feed-title-clamp { flex: 1; }
+    & .story-actions { justify-content: flex-end; }
+  }
+}

@@ -4,17 +4,27 @@ import { useSearchParams } from "next/navigation";
 import { FeedParamsContext, FeedReadyContext, type FeedTab } from "./FeedPanelContext";
 import NewsFeed from "./NewsFeed";
 import { VulnerabilityFeed } from "./VulnerabilityFeed";
-import { IocFeed } from "./IocFeed";
-import { PocFeed } from "./PocFeed";
+import dynamic from "next/dynamic";
+import { useAppearance } from "@/components/Appearance";
+import { SearchLoading } from "@/components/ui/SearchLoading";
 import type { FeedRegion } from "@/lib/api/threatFeed";
+
+const IocFeed = dynamic(() => import("./IocFeed").then(m => m.IocFeed), {
+  loading: () => <SearchLoading label="Opening IOC reports…" />,
+});
+const PocFeed = dynamic(() => import("./PocFeed").then(m => m.PocFeed), {
+  loading: () => <SearchLoading label="Opening PoC & Tools…" />,
+});
 
 export function FeedPanels({ selected, newsRegion }: { selected: FeedTab; newsRegion?: FeedRegion }) {
   const params = useSearchParams();
   const key = params.toString();
   const [snapshots, setSnapshots] = useState<Partial<Record<FeedTab, string>>>({ [selected]: key });
-  const [visible, setVisible] = useState<FeedTab>(selected);
+  const [readyTab, setVisible] = useState<FeedTab>(selected);
   const done = useCallback((tab: FeedTab) => { if (tab === selected) setVisible(tab); }, [selected]);
   useEffect(() => { setSnapshots((previous) => previous[selected] === key ? previous : { ...previous, [selected]: key }); }, [selected, key]);
+  const immediate = useAppearance() === "daybreak" && (selected === "news" || selected === "vulnerabilities");
+  const visible = immediate ? selected : readyTab;
   const previous = visible !== selected;
   const tabs = new Set<FeedTab>([...Object.keys(snapshots) as FeedTab[], selected]);
   return <>

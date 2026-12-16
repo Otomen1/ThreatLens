@@ -1,6 +1,7 @@
 "use client";
 
 import { useAppearance } from "@/components/Appearance";
+import { NewsSidebar, CollectionTime } from "./DaybreakFeed";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -31,12 +32,17 @@ function FeedSkeleton({ regional }: { regional: boolean }) {
   </div>;
 }
 
+function NewsRange({ hours, update }: { hours: string; update: (key: string, value: string) => void }) {
+  return <select aria-label="Time range" value={hours} onChange={(event) => update("hours", event.target.value)} className="col-span-2 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm md:col-span-1"><option value="24">24 hours</option><option value="168">7 days</option><option value="720">30 days</option></select>;
+}
+
 function NewsFilters({ query, topic, source, sources, hours, update }: { query: string; topic: string; source: string; sources: FeedSourceOption[]; hours: string; update: (key: string, value: string) => void }) {
+  const day = useAppearance() === "daybreak";
   return <div className="grid grid-cols-2 gap-3 xl:grid-cols-[minmax(180px,1fr)_160px_180px_130px]">
     <input aria-label="Search threat feed" value={query} onChange={(event) => update("query", event.target.value)} placeholder="Search news titles, summaries, or sources…" className="col-span-2 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none focus:border-sky-500 md:col-span-1" />
     <select aria-label="Topic" value={topic} onChange={(event) => update("topic", event.target.value)} className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm"><option value="">All topics</option>{NEWS_TOPICS.map((value) => <option key={value} value={value}>{value.replaceAll("_", " ")}</option>)}</select>
     <select aria-label="News source" value={source} onChange={(event) => update("source", event.target.value)} className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm"><option value="">All sources</option>{source && !sources.some((item) => item.id === source) && <option value={source}>Current source: {source}</option>}{sources.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
-    <select aria-label="Time range" value={hours} onChange={(event) => update("hours", event.target.value)} className="col-span-2 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm md:col-span-1"><option value="24">24 hours</option><option value="168">7 days</option><option value="720">30 days</option></select>
+    {!day && <NewsRange hours={hours} update={update} />}
   </div>;
 }
 
@@ -112,40 +118,7 @@ export default function NewsFeed({ region }: { region?: FeedRegion }) {
     } finally { if (mounted.current) setBusy(false); }
   }
   const title = category?.label ?? (region ? `${NEWS_REGION_DETAILS[region].label} reports` : "Latest 10 news");
-  const items = paginated ? listing?.items ?? [] : home ? latestNews(home) : [];
-  const total = paginated ? listing?.total ?? 0 : home ? NEWS_REGIONS.reduce((count, value) => count + home.sections[value].total, 0) : 0;
-  const displayedPage = listing?.page ?? page;
-  const selection = useFeedSelection(viewKey, items);
-  const selectionPaused = loading || previousFilters;
-  const actions = <><button disabled={busy || loading} onClick={() => void load(true)} className="feed-control feed-control-primary">Reload saved data</button><button disabled={busy} onClick={() => void refresh()} className="feed-control">{busy ? "Refreshing sources…" : "Refresh sources"}</button></>;
-  return <main data-list-ready={ready} className="feed-page min-h-screen px-4"><div className="mx-auto max-w-6xl space-y-5">
-    {category && <div className="space-y-3"><Link href={newsHref(undefined, returnParams)} className="text-sm text-sky-300 hover:underline">← Back to latest news</Link><h2 ref={categoryHeading} tabIndex={-1} className="text-2xl font-semibold">{category.label} articles</h2></div>}
-    {region && <div className="space-y-3"><Link className="text-sm text-sky-300 hover:underline focus-visible:outline focus-visible:outline-sky-400" href={newsHref(undefined, params)}>← Back to News</Link><h2 className="text-2xl font-semibold">{NEWS_REGION_DETAILS[region].label} news</h2><p className="text-sm text-zinc-500">10 reports per page. Regional placement is not proof of targeting.</p></div>}
-    {!ready && slow && <p role="status" className="text-sm text-zinc-400">Loading is taking longer than usual. This read will stop after 12 seconds.</p>}
-    {!ready ? loading ? <FeedSkeleton regional={paginated} /> : <div role="alert" className="rounded-xl border border-zinc-800 p-6 text-sm text-zinc-400"><p>{status}</p><button onClick={() => void load()} className="mt-3 rounded-lg border border-zinc-700 px-3 py-2">Retry loading feed</button></div> : <>
-      {day && home && !paginated && items[0] && <div className="day-briefing">
-        <article>
-          <span>{items[0].source_name} · <FeedDate value={items[0].published_at} relative /></span>
-          <h2><Link href={"/threat-feed/" + encodeURIComponent(items[0].id)}>{items[0].title}</Link></h2>
-          <Link href={"/threat-feed/" + encodeURIComponent(items[0].id)}>Read the brief →</Link>
-        </article>
-        <section className="day-card">
-          <h2>Browse by region</h2>
-          {NEWS_REGIONS.map(value => <Link key={value} href={newsHref(value, params)}>
-            {NEWS_REGION_DETAILS[value].label}<span>{home.sections[value].total} →</span>
-          </Link>)}
-        </section>
-      </div>}
-      {home && <FeedStats label="News activity" items={[{ label: "New in 24 hours", value: Object.values(home.summary.regions).reduce((sum, value) => sum + value.recent, 0) }, { label: "Source-reported entities", value: home.summary.new_iocs }, { label: "Last refresh", value: home.summary.last_refreshed_at ? <FeedDate value={home.summary.last_refreshed_at} relative /> : "Not refreshed yet", compact: true }]} />}
-      <section className="space-y-4" aria-label="News listing">
-        {home && <FeedBrief />}
-        <FeedToolbar table="news" region={region} actions={actions}><NewsFilters query={query} topic={topic} source={source} sources={home?.source_options ?? listing?.source_options ?? []} hours={hours} update={update} /></FeedToolbar>
-        {category && <label className="flex items-center gap-3 text-sm">Region<select value={categoryRegion ?? ""} onChange={(event) => update("region", event.target.value)} className="feed-control"><option value="">All regions</option>{NEWS_REGIONS.map((value) => <option key={value} value={value}>{NEWS_REGION_DETAILS[value].label}</option>)}</select></label>}
-        <FeedRefreshHelp />
-        {home && source && <p className="text-xs text-zinc-500">Activity cards cover all sources; reports below match your selected publisher.</p>}
-        <FeedNotice warning={/Could not|failed|timed out|cooling|rate-limited/.test(status)}>{status || previousFilters ? <>{previousFilters && "Previous filter results · "}{status}{slow && " This is taking longer than usual. Loading will stop after 12 seconds."}</> : null}</FeedNotice>
-        {!loading && /Could not|timed out|rate-limited/.test(status) && <button className="rounded-lg border border-zinc-700 px-3 py-2 text-sm focus-visible:outline focus-visible:outline-sky-400" onClick={() => void load(true)}>Retry loading feed</button>}
-        {!paginated && <section aria-labelledby="browse-news-categories" className="space-y-2">
+  const categories = (<section aria-labelledby="browse-news-categories" className="space-y-2">
           <h2 id="browse-news-categories" className="text-sm font-semibold">Browse categories</h2>
           <div className="grid grid-cols-3 gap-2 lg:grid-cols-7">{NEWS_CATEGORIES.map(({ id, label, icon }) => {
             const next = new URLSearchParams(homeParams);
@@ -155,11 +128,50 @@ export default function NewsFeed({ region }: { region?: FeedRegion }) {
               <span aria-hidden="true" className="text-lg text-sky-400">{icon}</span>{label}
             </Link>;
           })}</div>
-        </section>}
-        <FeedBulkActions key={viewKey} kind="news" items={items} selection={selection} disabled={selectionPaused} />
+        </section>);
+  const [expandedKey, setExpandedKey] = useState("");
+  const [reverse, setReverse] = useState(false);
+  const allItems = paginated ? listing?.items ?? [] : home ? latestNews(home) : [];
+  const ordered = day && !paginated && reverse ? [...allItems].reverse() : allItems;
+  const limited = day && !paginated && ordered.length > 5 && expandedKey !== viewKey;
+  const items = limited ? ordered.slice(0, 5) : ordered;
+  const total = paginated ? listing?.total ?? 0 : home ? NEWS_REGIONS.reduce((count, value) => count + home.sections[value].total, 0) : 0;
+  const displayedPage = listing?.page ?? page;
+  const selection = useFeedSelection(viewKey + (day && !paginated && reverse ? ":reversed" : ""), items);
+  const selectionPaused = loading || previousFilters;
+  const actions = <><button disabled={busy || loading} onClick={() => void load(true)} className="feed-control feed-control-primary">Reload saved data</button><button disabled={busy} onClick={() => void refresh()} className="feed-control">{busy ? "Refreshing sources…" : "Refresh sources"}</button></>;
+  return <main data-list-ready={ready} className="feed-page min-h-screen px-4"><div className="mx-auto max-w-6xl space-y-5">
+    {category && <div className="space-y-3"><Link href={newsHref(undefined, returnParams)} className="text-sm text-sky-300 hover:underline">← Back to latest news</Link><h2 ref={categoryHeading} tabIndex={-1} className="text-2xl font-semibold">{category.label} articles</h2></div>}
+    {region && <div className="space-y-3"><Link className="text-sm text-sky-300 hover:underline focus-visible:outline focus-visible:outline-sky-400" href={newsHref(undefined, params)}>← Back to News</Link><h2 className="text-2xl font-semibold">{NEWS_REGION_DETAILS[region].label} news</h2><p className="text-sm text-zinc-500">10 reports per page. Regional placement is not proof of targeting.</p></div>}
+    {!ready && slow && <p role="status" className="text-sm text-zinc-400">Loading is taking longer than usual. This read will stop after 12 seconds.</p>}
+    {!ready ? loading ? day ? <SearchLoading label="Loading stories…" /> : <FeedSkeleton regional={paginated} /> : <div role="alert" className="rounded-xl border border-zinc-800 p-6 text-sm text-zinc-400"><p>{status}</p><button onClick={() => void load()} className="mt-3 rounded-lg border border-zinc-700 px-3 py-2">Retry loading feed</button></div> : <>
+      {!day && home && <FeedStats label="News activity" items={[{ label: "New in 24 hours", value: Object.values(home.summary.regions).reduce((sum, value) => sum + value.recent, 0) }, { label: "Source-reported entities", value: home.summary.new_iocs }, { label: "Last refresh", value: home.summary.last_refreshed_at ? <FeedDate value={home.summary.last_refreshed_at} relative /> : "Not refreshed yet", compact: true }]} />}
+      <div className={day && home ? "story-layout" : undefined}>
+      <section className="space-y-4" aria-label="News listing">
+        {!day && home && <FeedBrief />}
+        <FeedToolbar table="news" region={region} actions={actions} quick={day && <>
+          {!paginated && <><h2 className="mr-auto">Latest stories</h2>
+            <select aria-label="Sort latest ten stories" value={reverse ? "oldest" : "newest"} onChange={event => setReverse(event.target.value === "oldest")} className="feed-control">
+              <option value="newest">Newest first</option><option value="oldest">Oldest of latest 10</option>
+            </select></>}
+          <NewsRange hours={hours} update={update} />
+        </>}><NewsFilters query={query} topic={topic} source={source} sources={home?.source_options ?? listing?.source_options ?? []} hours={hours} update={update} /></FeedToolbar>
+        {category && <label className="flex items-center gap-3 text-sm">Region<select value={categoryRegion ?? ""} onChange={(event) => update("region", event.target.value)} className="feed-control"><option value="">All regions</option>{NEWS_REGIONS.map((value) => <option key={value} value={value}>{NEWS_REGION_DETAILS[value].label}</option>)}</select></label>}
+        {!day && <FeedRefreshHelp />}
+        {home && source && <p className="text-xs text-zinc-500">Activity cards cover all sources; reports below match your selected publisher.</p>}
+        <FeedNotice warning={/Could not|failed|timed out|cooling|rate-limited/.test(status)}>{status || previousFilters ? <>{previousFilters && "Previous filter results · "}{status}{slow && " This is taking longer than usual. Loading will stop after 12 seconds."}</> : null}</FeedNotice>
+        {!loading && /Could not|timed out|rate-limited/.test(status) && <button className="rounded-lg border border-zinc-700 px-3 py-2 text-sm focus-visible:outline focus-visible:outline-sky-400" onClick={() => void load(true)}>Retry loading feed</button>}
+        {!day && !paginated && categories}
+        <div className={day ? "story-selection" : undefined}>
+          <FeedBulkActions key={viewKey} kind="news" items={items} selection={selection} disabled={selectionPaused} />
+          {day && home && <CollectionTime value={home.summary.last_refreshed_at} />}
+        </div>
         <NewsTable title={title} items={items} total={total} showRegion={!region} offset={paginated ? (displayedPage - 1) * NEWS_PAGE_SIZE : 0} rowSelection={{ selection, disabled: selectionPaused }} />
+        {limited && <button className="story-more" onClick={() => setExpandedKey(viewKey)}>Show {ordered.length - 5} more ↓</button>}
       </section>
-      {home && (!day || !items.length || paginated) && <section aria-labelledby="browse-news-regions" className="space-y-3"><h2 id="browse-news-regions" className="text-lg font-semibold">Browse by region</h2><div className="grid gap-3 md:grid-cols-3">{NEWS_REGIONS.map((value) => <Link key={value} href={newsHref(value, params)} className="group rounded-xl border border-zinc-800 bg-zinc-900 p-5 transition-colors hover:border-sky-500/50 focus-visible:outline focus-visible:outline-sky-400"><div className="flex items-center justify-between gap-3"><h3 className="font-medium"><span aria-hidden="true" className="mr-2 text-sky-400">{NEWS_REGION_DETAILS[value].icon}</span>{NEWS_REGION_DETAILS[value].label}</h3><span aria-hidden="true" className="text-sky-400">→</span></div><p className="mt-2 text-xs text-zinc-400">{home.sections[value].total} matching reports</p><p className="mt-3 text-xs text-sky-300">Browse news</p></Link>)}</div></section>}
+      {day && home && <NewsSidebar home={home} params={params} categories={categories} hours={hours} />}
+      </div>
+      {home && !day && <section aria-labelledby="browse-news-regions" className="space-y-3"><h2 id="browse-news-regions" className="text-lg font-semibold">Browse by region</h2><div className="grid gap-3 md:grid-cols-3">{NEWS_REGIONS.map((value) => <Link key={value} href={newsHref(value, params)} className="group rounded-xl border border-zinc-800 bg-zinc-900 p-5 transition-colors hover:border-sky-500/50 focus-visible:outline focus-visible:outline-sky-400"><div className="flex items-center justify-between gap-3"><h3 className="font-medium"><span aria-hidden="true" className="mr-2 text-sky-400">{NEWS_REGION_DETAILS[value].icon}</span>{NEWS_REGION_DETAILS[value].label}</h3><span aria-hidden="true" className="text-sky-400">→</span></div><p className="mt-2 text-xs text-zinc-400">{home.sections[value].total} matching reports</p><p className="mt-3 text-xs text-sky-300">Browse news</p></Link>)}</div></section>}
       {paginated && <nav aria-label={category ? "Category news pagination" : "Regional news pagination"} className="feed-pagination"><button className="feed-control" disabled={page <= 1 || loading} onClick={() => update("page", String(page - 1))}>Previous</button><span>Page {page} of {Math.max(1, Math.ceil(total / NEWS_PAGE_SIZE))}</span><button className="feed-control" disabled={page * NEWS_PAGE_SIZE >= total || loading} onClick={() => update("page", String(page + 1))}>Next</button></nav>}
     </>}
   </div></main>;
