@@ -87,6 +87,10 @@ test("current-page bulk actions preserve duplicates and clear selection on navig
   await page.getByRole("button", { name: "Mark selected read", exact: true }).click();
   const toolbar = page.getByRole("region", { name: "Report selection" });
   await expect(toolbar.getByRole("status")).toHaveText("10 marked read · 0 already read.");
+  await expect(select).not.toBeChecked();
+  await expect(toolbar.getByText("0 selected")).toBeVisible();
+  await expect(page.getByRole("checkbox", { checked: true, name: /^Select / })).toHaveCount(0);
+  await select.check();
   await page.getByRole("button", { name: "Save selected", exact: true }).click();
   await expect(toolbar.getByRole("status")).toHaveText("9 saved · 1 already saved.");
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("threatlens.feed.saved.v1")!).items[0].title)).toBe("Keep original bookmark");
@@ -110,12 +114,25 @@ test("vulnerability and IOC bulk controls work on mobile and surface storage err
   await expect(checkbox).toBeEnabled(); await checkbox.focus(); await page.keyboard.press("Space");
   await page.getByRole("button", { name: "Save selected", exact: true }).click();
   await expect(page.getByRole("region", { name: "Report selection" }).getByRole("status")).toHaveText("1 saved · 0 already saved.");
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "threatlens.feed.read.v1") throw new Error("Blocked");
+      return original.call(this, key, value);
+    };
+  });
+  await page.getByRole("button", { name: "Mark selected read" }).click();
+  await expect(page.getByRole("region", { name: "Report selection" })).toContainText("Browser reading storage is unavailable");
+  await expect(checkbox).toBeChecked();
   await page.goto("/threat-feed?tab=iocs");
   await expect(page.getByRole("checkbox", { name: "Select current page" })).toBeEnabled();
   await page.getByRole("checkbox", { name: `Select ${report.title}`, exact: true }).check();
   await page.getByRole("button", { name: "Mark selected read", exact: true }).click();
   const toolbar = page.getByRole("region", { name: "Report selection" });
   await expect(toolbar.getByRole("status")).toHaveText("1 marked read · 0 already read.");
+  const reportCheckbox = page.getByRole("checkbox", { name: `Select ${report.title}`, exact: true });
+  await expect(reportCheckbox).not.toBeChecked();
+  await reportCheckbox.check();
   await page.evaluate(() => { const original = Storage.prototype.setItem; Storage.prototype.setItem = function (key, value) { if (key === "threatlens.feed.saved.v1") throw new Error("Blocked"); return original.call(this, key, value); }; });
   await page.getByRole("button", { name: "Save selected", exact: true }).click();
   await expect(toolbar.getByRole("status")).toHaveText(/Could not save selected bookmarks/);

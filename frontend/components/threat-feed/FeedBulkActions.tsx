@@ -20,6 +20,11 @@ export function FeedBulkActions({ kind, items, selection, disabled }: FeedRowSel
   const container = useRef<HTMLElement>(null);
   const count = selection.selected.size;
   useEffect(() => { if (checkbox.current) checkbox.current.indeterminate = count > 0 && count < items.length; }, [count, items.length]);
+  function clearSelection() {
+    selection.clear();
+    if (checkbox.current?.disabled) container.current?.focus();
+    else checkbox.current?.focus();
+  }
   function perform(action: "read" | "save") {
     if (disabled || !count) return;
     try {
@@ -27,6 +32,7 @@ export function FeedBulkActions({ kind, items, selection, disabled }: FeedRowSel
       let result: string;
       if (action === "read") {
         const value = markFeedReadMany(kind, chosen.map((item) => item.id));
+        clearSelection();
         result = `${value.marked} marked read · ${value.alreadyRead} already read.`;
       } else {
         const value = addFeedBookmarks(kind, chosen);
@@ -44,7 +50,7 @@ export function FeedBulkActions({ kind, items, selection, disabled }: FeedRowSel
       <span aria-live="polite">{count} selected</span>
       {count > 0 && <div className="feed-selection-actions flex flex-wrap gap-2"><button type="button" className={button} disabled={disabled} onClick={() => perform("read")}>Mark selected read</button>
       <button type="button" className={button} disabled={disabled} onClick={() => perform("save")}>Save selected</button>
-      <button type="button" className={button} onClick={() => { selection.clear(); setMessage(""); if (checkbox.current?.disabled) container.current?.focus(); else checkbox.current?.focus(); }}>Clear selection</button></div>}
+      <button type="button" className={button} onClick={() => { clearSelection(); setMessage(""); }}>Clear selection</button></div>}
     </div>
     {(count > 0 || disabled) && <p className="mt-2 text-zinc-400">Browser-local · Current page only.{count > 0 && " Existing bookmarks are kept."}{disabled && " Selection is paused while loading or showing previous filters."}</p>}
     <p role="status" aria-live="polite" className={message ? "mt-2 text-amber-200" : "sr-only"}>{message}</p>
