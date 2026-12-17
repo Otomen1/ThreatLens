@@ -1,5 +1,6 @@
 "use client";
 
+import { useAppearance } from "@/components/Appearance";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -12,10 +13,11 @@ type Related = { items: { record: Reference; reason: string; supporting_values: 
 
 export function FeedSearchBox({ compact = false }: { compact?: boolean }) {
   const params = useSearchParams(); const router = useRouter();
+  const day = useAppearance() === "daybreak";
   return <form className={`${compact ? "mt-2" : "mt-5"} flex gap-2`} onSubmit={(e) => {
     e.preventDefault(); const query = String(new FormData(e.currentTarget).get("q") ?? "").trim();
     if (query) router.push(`/threat-feed?view=search&q=${encodeURIComponent(query)}`);
-  }}><input key={params.get("q") ?? ""} name="q" aria-label="Search all threat intelligence" maxLength={200} defaultValue={params.get("q") ?? ""} placeholder="Search all intelligence: CVE, IOC, product, report…" className="feed-control min-w-0 flex-1 !justify-start" /><button aria-label="Search feed" className="feed-control feed-control-primary">Search</button><Link href="/threat-feed?view=saved" aria-current={params.get("view") === "saved" ? "page" : undefined} className={`feed-control ${params.get("view") === "saved" ? "feed-control-primary" : ""}`}>Saved</Link></form>;
+  }}><input key={params.get("q") ?? ""} name="q" aria-label="Search all threat intelligence" maxLength={200} defaultValue={params.get("q") ?? ""} placeholder={day ? "Search the feed" : "Search all intelligence: CVE, IOC, product, report…"} className="feed-control min-w-0 flex-1 !justify-start" /><button aria-label="Search feed" className="feed-control feed-control-primary">Search</button><Link href="/threat-feed?view=saved" aria-current={params.get("view") === "saved" ? "page" : undefined} className={`feed-control ${params.get("view") === "saved" ? "feed-control-primary" : ""}`}>Saved</Link></form>;
 }
 
 export function UnifiedFeedSearch() {

@@ -13,7 +13,7 @@ import { FeedTableControls } from "./FeedExperience";
 export function FeedToolbar({ table, region, children, actions, quick }: { quick?: ReactNode; table: FeedTable; region?: FeedRegion; children: ReactNode; actions?: ReactNode }) {
   const view = table === "news" ? "news" : table === "vulnerability" ? "vulnerabilities" : "iocs";
   const params = useFeedParams();
-  const active = (table === "news" ? ["query", "topic", "source"] : ["query", "source"])
+  const active = (table === "news" ? ["query", "topic", "source"] : view === "iocs" ? ["query", "kind", "vendor", "hours", "sort"] : ["query", "source"])
     .filter(name => params.get(name)).length;
   if (quick) return <section aria-label="Feed toolbar" className="day-toolbar">
     {quick}

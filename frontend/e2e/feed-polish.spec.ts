@@ -179,3 +179,39 @@ test("Daybreak shows stories before the activity brief and opens a cold vulnerab
   expect(requests.filter(path => path.endsWith("/home"))).toHaveLength(1);
   expect(requests.some(path => path.endsWith("/refresh"))).toBe(false);
 });
+
+test("Daybreak preserves the expanded news list and order after reading a later story", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("threatlens:appearance:v1", "daybreak"));
+  await fixtures(page);
+  await page.route("**/api/v1/threat-feed/items/news-*", route =>
+    route.fulfill({ json: { ...article, id: route.request().url().split("/").pop() } }));
+  await page.goto("/threat-feed");
+  const order = page.getByLabel("Sort latest ten stories");
+  await order.selectOption("oldest");
+  await expect(order).toHaveValue("oldest");
+  await page.getByRole("button", { name: /Show 5 more/ }).click();
+  const titles = page.locator(".story-title");
+  await expect(titles).toHaveCount(10);
+  const story = titles.nth(8);
+  const href = await story.getAttribute("href");
+  await story.click();
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  await page.goBack();
+  await expect(order).toHaveValue("oldest");
+  await expect(titles).toHaveCount(10);
+  await expect(story).toHaveAttribute("href", href!);
+  await expect(story).toBeInViewport();
+});
+
+test("Daybreak mobile IOC reports put results before secondary filters", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem("threatlens:appearance:v1", "daybreak"));
+  await fixtures(page);
+  await page.goto("/threat-feed?tab=iocs");
+  await expect(page.getByRole("link", { name: ioc.title }).first()).toBeInViewport();
+  const vendor = page.getByLabel("IOC vendor", { exact: true });
+  await expect(vendor).toBeHidden();
+  await page.locator(".day-filters > summary").click();
+  await expect(vendor).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
+});

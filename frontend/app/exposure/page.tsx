@@ -108,7 +108,7 @@ export default function ExposurePage() {
             {/* Provider status */}
             <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 space-y-5">
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden />
+
                 <span className="text-sm font-semibold text-white">Provider Status</span>
               </div>
 
@@ -144,7 +144,7 @@ export default function ExposurePage() {
 
               {state.status.providers.length === 0 && (
                 <p className="text-xs text-zinc-600 leading-relaxed pt-2 border-t border-zinc-800">
-                  No providers installed yet.
+                  No exposure providers are available. <Link href="/dashboard" className="text-sky-400">Check configuration</Link>
                 </p>
               )}
             </div>

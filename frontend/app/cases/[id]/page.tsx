@@ -1,5 +1,6 @@
 "use client";
 
+import { useAppearance } from "@/components/Appearance";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -14,6 +15,7 @@ import {
   type Case,
   type CasePriority,
   type CaseStatus,
+  listInvestigations,
   type WorkspaceInvestigation,
 } from "@/lib/api";
 import { entityLabel } from "@/lib/investigation";
@@ -272,6 +274,21 @@ function LinkedInvestigations({
   onChange: () => void;
   onError: (message: string) => void;
 }) {
+  const day = useAppearance() === "daybreak";
+  const [choose, setChoose] = useState(false);
+  const [choices, setChoices] = useState<{id: string; title: string; updated_at: string}[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!choose || !day) return;
+    const request = new AbortController();
+    listInvestigations({}, request.signal).then(({ investigations }) => {
+      if (!request.signal.aborted) setChoices(investigations);
+    }).catch(() => {
+      if (!request.signal.aborted) setFailed(true);
+    });
+    return () => request.abort();
+  }, [choose, day]);
+  const available = choices?.filter(item => !record.linked_workspace_ids.includes(item.id));
   const [newId, setNewId] = useState("");
   const [linking, setLinking] = useState(false);
 
@@ -325,8 +342,20 @@ function LinkedInvestigations({
         </ul>
       )}
 
+      {day && <button type="button" className="text-sm text-sky-400" disabled={linking}
+        onClick={() => { setChoose(!choose); setNewId(""); setFailed(false); setChoices(null); }}>
+        {choose ? "Enter an ID instead" : "Choose a saved investigation"}
+      </button>}
       <div className="flex items-center gap-2 pt-2 border-t border-zinc-800">
-        <input
+        {day && choose ? !available?.length ? (
+          <p className="flex-1 text-sm" role="status">{failed ? "Could not load saved investigations. You can still enter an ID." : available ? "No other saved investigations to link." : "Loading investigations…"}</p>
+        ) : (
+          <select className="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm" aria-label="Saved investigation to link"
+            value={newId} disabled={linking} onChange={event => setNewId(event.target.value)}>
+            <option value="">Select an investigation</option>
+            {available.map(item => <option key={item.id} value={item.id}>{item.title} · {new Date(item.updated_at).toLocaleDateString()} · {item.id.slice(0, 8)}</option>)}
+          </select>
+        ) : <input
           type="text"
           value={newId}
           onChange={(e) => setNewId(e.target.value)}
@@ -334,7 +363,7 @@ function LinkedInvestigations({
           placeholder="Workspace investigation id"
           aria-label="Workspace investigation id to link"
           className="flex-1 min-w-[160px] bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-zinc-600"
-        />
+        />}
         <button
           onClick={submitLink}
           disabled={linking || !newId.trim()}

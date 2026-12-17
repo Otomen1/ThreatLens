@@ -129,11 +129,11 @@ export default function NewsFeed({ region }: { region?: FeedRegion }) {
             </Link>;
           })}</div>
         </section>);
-  const [expandedKey, setExpandedKey] = useState("");
-  const [reverse, setReverse] = useState(false);
+  const expanded = params.get("stories") === "10";
+  const reverse = params.get("order") === "oldest";
   const allItems = paginated ? listing?.items ?? [] : home ? latestNews(home) : [];
   const ordered = day && !paginated && reverse ? [...allItems].reverse() : allItems;
-  const limited = day && !paginated && ordered.length > 5 && expandedKey !== viewKey;
+  const limited = day && !paginated && ordered.length > 5 && !expanded;
   const items = limited ? ordered.slice(0, 5) : ordered;
   const total = paginated ? listing?.total ?? 0 : home ? NEWS_REGIONS.reduce((count, value) => count + home.sections[value].total, 0) : 0;
   const displayedPage = listing?.page ?? page;
@@ -151,7 +151,7 @@ export default function NewsFeed({ region }: { region?: FeedRegion }) {
         {!day && home && <FeedBrief />}
         <FeedToolbar table="news" region={region} actions={actions} quick={day && <>
           {!paginated && <><h2 className="mr-auto">Latest stories</h2>
-            <select aria-label="Sort latest ten stories" value={reverse ? "oldest" : "newest"} onChange={event => setReverse(event.target.value === "oldest")} className="feed-control">
+            <select aria-label="Sort latest ten stories" value={reverse ? "oldest" : "newest"} onChange={event => update("order", event.target.value)} className="feed-control">
               <option value="newest">Newest first</option><option value="oldest">Oldest of latest 10</option>
             </select></>}
           <NewsRange hours={hours} update={update} />
@@ -167,7 +167,7 @@ export default function NewsFeed({ region }: { region?: FeedRegion }) {
           {day && home && <CollectionTime value={home.summary.last_refreshed_at} />}
         </div>
         <NewsTable title={title} items={items} total={total} showRegion={!region} offset={paginated ? (displayedPage - 1) * NEWS_PAGE_SIZE : 0} rowSelection={{ selection, disabled: selectionPaused }} />
-        {limited && <button className="story-more" onClick={() => setExpandedKey(viewKey)}>Show {ordered.length - 5} more ↓</button>}
+        {limited && <button className="story-more" onClick={() => update("stories", "10")}>Show {ordered.length - 5} more ↓</button>}
       </section>
       {day && home && <NewsSidebar home={home} params={params} categories={categories} hours={hours} />}
       </div>

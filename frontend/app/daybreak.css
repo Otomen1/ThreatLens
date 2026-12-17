@@ -260,3 +260,59 @@
   .day-links > a,.day-group > button { padding: 8px 5px; }
 }
 @media print { .day-nav { display: none; } }
+
+/* Keep secondary screens in the same visual hierarchy as the reader. */
+@media screen {
+  [data-appearance=daybreak] {
+    & .skeleton { background-image: linear-gradient(90deg, #efedf5, #faf9ff, #efedf5); }
+    & main :is(button, a, summary, input, select, textarea):focus-visible {
+      outline: 2px solid var(--purple);
+      outline-offset: 3px;
+    }
+    & main .text-xs { font-size: .8125rem; line-height: 1.45; }
+    & :is([data-route="/workspace"],[data-route="/cases"]) [data-ui-row] {
+      padding: 18px; border-radius: 16px;
+    }
+    & :is([data-route="/workspace"],[data-route="/cases"]) [data-ui-row] a .truncate {
+      font-weight: 600; font-size: 15px;
+    }
+    & :is([data-list-anchor],[data-ui-row]):focus-within { border-color: var(--purple); }
+    & .day-rule-filters { min-width: 0; }
+    & .day-rule-filters[open] { flex-basis: 100%; order: 1; }
+    & .day-rule-filters summary, & .day-settings-links a {
+      width: fit-content; cursor: pointer; background: var(--wash); color: var(--purple);
+      padding: 10px 14px; border-radius: 12px; font-size: 14px; font-weight: 600;
+    }
+    & .day-rule-filters > div {
+      display: grid; grid-template-columns: repeat(auto-fit,minmax(min(175px,100%),1fr)); gap: 10px; margin-top: 12px;
+    }
+    & .day-rule-filters select { min-width: 0; }
+    & .day-settings-links { display: flex; flex-wrap: wrap; gap: 8px; }
+    & .day-settings-links a:hover { text-decoration: underline; }
+    & [data-route="/settings"] main [id] { scroll-margin-top: 128px; }
+    & [data-route="/settings"] main :target { outline: 2px solid var(--purple); outline-offset: 4px; }
+    & :is([data-route="/settings/cti"],[data-route="/intelligence/monitoring"]) main section { border-radius: 18px; }
+    & [aria-label="Operational summary"] > div { border-top: 3px solid #cabbef; padding: 18px; }
+    & [aria-label="Operational summary"] > div:nth-child(even) { border-top-color: #8dcfc4; }
+    & [data-route$="/report"] main section { padding-block: 18px; }
+    & [data-route$="/report"] main h2 { color: var(--purple); font-size: 15px; letter-spacing: .02em; }
+  }
+}
+.day-empty { display: none; }
+[data-appearance=daybreak] .day-empty {
+  display: grid; justify-items: center; padding: 32px 18px; gap: 12px;
+  text-align: center; background: white; border: 1px solid var(--line); border-radius: 18px;
+}
+.day-empty a { color: var(--purple); font-weight: 600; }
+@media(max-width: 730px) {
+  [data-appearance=daybreak] {
+    & main:not(.feed-page,.search-page) { padding-top: 20px; }
+    & main:not(.feed-page) > div > header h1 { font-size: 26px; }
+    & .day-work-links { margin-top: 12px; }
+    & [aria-label="Investigation workflow"], & [aria-label="Result overview"] { padding: 16px; }
+    & [aria-label="Operational summary"] > div { padding: 12px; }
+    & [data-route="/detections"] main > div > .flex:has(input) > input { flex-basis: 100%; min-width: 0; }
+    & [data-route="/detections"] main select { max-width: 100%; }
+    & :is([data-route="/settings"],[data-route="/settings/cti"]) main section { padding: 16px; }
+  }
+}

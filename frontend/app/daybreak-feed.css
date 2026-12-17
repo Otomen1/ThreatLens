@@ -125,3 +125,29 @@
     & .story-actions { justify-content: flex-end; }
   }
 }
+
+@media(max-width:730px) {
+  [data-appearance=daybreak] {
+    & .feed-header-slot .threat-feed-frame { padding-block: 10px; }
+    & .feed-header-slot [data-compact=false] h1 { font-size: 23px; margin-bottom: 8px; }
+    & .feed-header-slot [data-compact=true] h1 { position: absolute; clip-path: inset(50%); }
+    & .feed-header-slot form { gap: 6px; }
+    & .feed-header-slot .feed-control { padding-inline: 9px; font-size: 14px; }
+    & .feed-page { padding-top: 10px; }
+    & .feed-page .feed-control { padding: 8px; font-size: 13px; min-height: 38px; }
+    & .day-toolbar > select { max-width: 36%; }
+    & .day-toolbar [aria-label="Vulnerability categories"] button { padding-inline: 8px; }
+    & .day-metrics { padding-block: 10px; }
+    & .feed-stats[aria-label="IOC report activity"] {
+      gap: 0; background: white; border-radius: 16px; border: 1px solid var(--line); padding: 4px;
+    }
+    & .feed-stats[aria-label="IOC report activity"] .feed-stat {
+      display: flex; flex-direction: row; align-items: center; justify-content: space-between; padding: 6px 9px;
+      gap: 4px; border: 0; border-radius: 0;
+    }
+    & .feed-stats[aria-label="IOC report activity"] p:first-child { font-size: 12px; }
+    & .feed-stats[aria-label="IOC report activity"] p:last-child { font-size: 18px; margin: 0; padding: 0; }
+    & .day-toolbar [aria-label="IOC view"] { gap: 4px; }
+    & .day-toolbar .day-filters select { max-width: 100%; }
+  }
+}

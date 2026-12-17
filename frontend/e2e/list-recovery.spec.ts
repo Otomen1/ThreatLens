@@ -77,3 +77,24 @@ for (const kind of ["workspace", "cases"] as const) {
     }
   });
 }
+
+test("Daybreak links an existing investigation only after explicit confirmation", async ({ page }) => {
+  await signIn(page);
+  await page.addInitScript(() => localStorage.setItem("threatlens:appearance:v1", "daybreak"));
+  const record = { id, title: "Example case", status: "open", priority: "high", owner: "", tags: [],
+    created_at: now, updated_at: now, notes: [], linked_workspace_ids: [] };
+  const saved = { id: "22222222-2222-4222-8222-222222222222", title: "Saved domain", updated_at: now };
+  await page.route("**/api/v1/cases/" + id, route => route.fulfill({ json: record }));
+  await page.route("**/api/v1/workspace", route => route.fulfill({ json: { investigations: [saved], total: 1 } }));
+  const writes: unknown[] = [];
+  await page.route("**/api/v1/cases/" + id + "/workspace", route => {
+    writes.push(route.request().postDataJSON());
+    return route.fulfill({ json: record });
+  });
+  await page.goto("/cases/" + id);
+  await page.getByRole("button", { name: "Choose a saved investigation" }).click();
+  await page.getByLabel("Saved investigation to link").selectOption(saved.id);
+  expect(writes).toEqual([]);
+  await page.getByRole("button", { name: "Link", exact: true }).click();
+  await expect.poll(() => writes).toEqual([{ workspace_id: saved.id }]);
+});

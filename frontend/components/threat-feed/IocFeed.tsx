@@ -1,5 +1,6 @@
 "use client";
 
+import { useAppearance } from "@/components/Appearance";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useFeedParams, useFeedReady } from "./FeedPanelContext";
@@ -16,6 +17,7 @@ import { FeedStats, FeedNotice } from "./FeedUi";
 
 const control = "feed-control";
 export function IocFeed() {
+  const day = useAppearance() === "daybreak";
   const params = useFeedParams(); const router = useRouter(); const { notify } = useToast();
   const indicators = params.get("view") === "indicators";
   const filter = new URLSearchParams();
@@ -49,10 +51,11 @@ export function IocFeed() {
   const indicatorData = data && !("sources" in data) ? data : null;
   const selection = useFeedSelection(key, reportData?.items ?? []);
   const selectionPaused = loading || dataKey !== key;
+  const tabs = <div className="flex flex-wrap gap-2" aria-label="IOC view"><button className={`${control} ${!indicators ? "feed-control-primary" : ""}`} aria-pressed={!indicators} onClick={() => update("view", "")}>Reports</button><button className={`${control} ${indicators ? "feed-control-primary" : ""}`} aria-pressed={indicators} onClick={() => update("view", "indicators")}>Indicators</button></div>;
   return <main data-list-ready={Boolean(data)} className="feed-page mx-auto min-h-screen max-w-6xl space-y-5 px-4">
     <h2 className="sr-only">IOC Reports</h2>
     {reportData && <FeedStats label="IOC report activity" columns={4} items={[["Reports", reportData.total], ["Unique IOCs", reportData.unique_indicators], ["Updated within 24h", reportData.recent_indicators], ["Vendors enabled", reportData.sources.filter((s) => s.enabled).length]].map(([label, value]) => ({ label: String(label), value }))} />}
-    <FeedToolbar table={indicators ? "indicators" : "ioc"} actions={<><button className={`${control} feed-control-primary`} disabled={busy || loading} onClick={() => void load(true)}>Reload saved data</button><button className={control} disabled={busy} onClick={() => void refresh()}>{busy ? "Refreshing…" : "Refresh IOC reports"}</button></>}><div className="flex flex-wrap gap-2" aria-label="IOC view"><button className={`${control} ${!indicators ? "feed-control-primary" : ""}`} aria-pressed={!indicators} onClick={() => update("view", "")}>Reports</button><button className={`${control} ${indicators ? "feed-control-primary" : ""}`} aria-pressed={indicators} onClick={() => update("view", "indicators")}>Indicators</button></div>
+    <FeedToolbar quick={day && tabs} table={indicators ? "indicators" : "ioc"} actions={<><button className={`${control} feed-control-primary`} disabled={busy || loading} onClick={() => void load(true)}>Reload saved data</button><button className={control} disabled={busy} onClick={() => void refresh()}>{busy ? "Refreshing…" : "Refresh IOC reports"}</button></>}>{!day && tabs}
     <div className="flex flex-wrap gap-3"><input aria-label="Search IOC reports" className={`${control} min-w-0 w-full basis-full sm:basis-auto sm:flex-1`} defaultValue={params.get("query") ?? ""} key={params.get("query") ?? ""} placeholder="Report title or exact IOC…" onKeyDown={(e) => { if (e.key === "Enter") update("query", e.currentTarget.value); }} onBlur={(e) => { if (e.currentTarget.value !== (params.get("query") ?? "")) update("query", e.currentTarget.value); }} /><select aria-label="IOC vendor" className={control} value={params.get("vendor") ?? ""} onChange={(e) => update("vendor", e.target.value)}><option value="">All vendors</option>{Object.entries(vendors).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select><select aria-label="IOC type" className={control} value={params.get("kind") ?? ""} onChange={(e) => update("kind", e.target.value)}><option value="">All IOC types</option>{iocTypes.map((type) => <option key={type}>{type}</option>)}</select><select aria-label="IOC time range" className={control} value={params.get("hours") ?? "168"} onChange={(e) => update("hours", e.target.value)}><option value="24">24 hours</option><option value="168">7 days</option><option value="720">30 days</option></select></div>
     </FeedToolbar>
     <p className="text-xs leading-5 text-zinc-400">Vendor-published · Source-reported and unverified · Current activity unknown. “New” means newly collected or updated.</p>

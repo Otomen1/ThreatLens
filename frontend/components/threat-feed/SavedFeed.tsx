@@ -97,6 +97,12 @@ export function SavedFeed() {
       return <div key={`${item.kind}:${item.id}`} className="feed-saved-row"><div className="min-w-0 flex-1"><div className="mb-2"><FeedBadge>{item.kind === "news" ? "News" : item.kind === "vulnerability" ? "Vulnerability" : "IOC Report"}</FeedBadge></div><Link href={item.href} title={result?.title ?? item.title} className="feed-title-clamp text-sm font-medium text-zinc-100 hover:text-sky-300 focus-visible:outline">{result?.title ?? item.title}</Link><p className={`mt-2 text-xs ${result && !result.available ? "text-amber-200" : "text-zinc-400"}`}>{result ? result.available ? "Available" : "Unavailable or expired; bookmark retained" : "Availability not checked"} · Saved {new Date(item.saved_at).toLocaleDateString()}</p></div><button className={feedControl} onClick={() => { try { saveFeedBookmark(item.kind, item.id, item.title); notify("Bookmark removed."); } catch { setMessage("Browser storage unavailable; bookmark unchanged."); } }}>Remove</button></div>;
     })}</div>}
     <nav aria-label="Saved pagination" className="feed-pagination"><button className={feedControl} disabled={page <= 1} onClick={() => update("page", String(page - 1))}>Previous saved</button><span>Page {page}</span><button className={feedControl} disabled={page * 20 >= visible.length} onClick={() => update("page", String(page + 1))}>Next saved</button></nav>
-    {!visible.length && <p className="text-zinc-500">{items.length ? "No saved intelligence matches this type." : "No saved intelligence yet."}</p>}
+    {!visible.length && (items.length ? <p className="text-zinc-500">No saved intelligence matches this type.</p> : <>
+      <p className="text-zinc-500">No saved intelligence yet.</p>
+      <div className="day-empty">
+        <p>Bookmark a story, vulnerability or IOC report to find it here on this browser.</p>
+        <Link href="/threat-feed">Explore the feed →</Link>
+      </div>
+    </>)}
   </main>;
 }

@@ -48,6 +48,10 @@ export function newsHref(region: FeedRegion | undefined, params: URLSearchParams
     const value = params.get(key);
     if (value || (key === "home_filters" && value !== null)) next.set(key, value);
   }
+  if (!region && !category) {
+    if (params.get("stories") === "10") next.set("stories", "10");
+    if (params.get("order") === "oldest") next.set("order", "oldest");
+  }
   const suffix = next.toString();
   return `${newsPath(region)}${suffix ? `?${suffix}` : ""}`;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useAppearance } from "@/components/Appearance";
 import { WorkHeader } from "@/components/experience/WorkHeader";
 import Link from "next/link";
 import { FilterSummary, type ActiveFilter } from "@/components/ui/FilterSummary";
@@ -18,6 +19,7 @@ type Rule = DetectionArtifact & { investigationId: string; investigationTitle: s
 type RuleGroup = { key: string; title: string; investigationId: string; investigationTitle: string; rules: Rule[] };
 
 export default function DetectionsPage() {
+  const day = useAppearance() === "daybreak";
   const { notify } = useToast();
   const preferences = useExperiencePreferences();
   const [view, setView] = useState("compact");
@@ -131,6 +133,22 @@ export default function DetectionsPage() {
   useEffect(() => { if (hydrated && lastFilters.current !== filterKey) { lastFilters.current = filterKey; setPage(1); } }, [filterKey, hydrated]);
   useEffect(() => { if (state === "ready" && hydrated && page > pageCount) setPage(pageCount); }, [state, hydrated, page, pageCount]);
 
+  const filters = <>
+          <select value={severity} onChange={(e) => setSeverity(e.target.value)} aria-label="Filter by severity" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 outline-none"><option value="all">All severities</option>{[4, 3, 2, 1, 0].map((item) => <option key={item} value={item}>{detectionSeverityLabel(item)}</option>)}</select>
+          <select value={iocType} onChange={(e) => setIocType(e.target.value)} aria-label="Filter by IOC type" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 outline-none"><option value="all">All IOC types</option><option value="domain">Domains</option><option value="ip">IP addresses</option><option value="url">URLs</option><option value="hash">File hashes</option></select>
+          <select value={reviewStatus} onChange={(e) => setReviewStatus(e.target.value)} aria-label="Filter by review status" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 outline-none"><option value="all">All review statuses</option><option value="draft">Draft</option><option value="reviewed">Reviewed</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>
+          <select value={validationLevel} onChange={(e) => setValidationLevel(e.target.value)} aria-label="Filter by validation level" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 outline-none"><option value="all">All validation</option><option value="structural">Structural</option><option value="compiled">Compiled</option><option value="fixture_tested">Fixture tested</option><option value="unavailable">Structural only</option></select>
+          <select value={mappingProfile} onChange={(e) => setMappingProfile(e.target.value)} aria-label="Filter by field mapping" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 outline-none"><option value="all">All mappings</option>{mappings.map((item) => <option key={item} value={item}>{item}</option>)}</select>
+          <select value={qualityBand} onChange={(e) => setQualityBand(e.target.value)} aria-label="Filter by rule quality" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 outline-none"><option value="all">All quality</option><option value="strong">Strong</option><option value="review">Review</option><option value="weak">Weak</option><option value="do_not_deploy">Do not deploy</option></select>
+          <select value={freshness} onChange={(e) => setFreshness(e.target.value)} aria-label="Filter by evidence freshness" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 outline-none"><option value="all">All freshness</option><option value="fresh">Fresh</option><option value="review_due">Review due</option><option value="expired">Expired</option><option value="unknown">Unknown age</option></select>
+  </>;
+  const advancedFilters = day ? (
+    <details className="day-rule-filters">
+      <summary>More filters</summary>
+      <div>{filters}</div>
+    </details>
+  ) : filters;
+
   function exportRules() {
     notify("Filtered rules exported.");
     const payload = rules.map(({ investigationId, investigationTitle, ...rule }) => ({ investigationId, investigationTitle, ...rule }));
@@ -180,13 +198,7 @@ export default function DetectionsPage() {
           <select value={language} onChange={(e) => { setLanguage(e.target.value); setFormatsOverride(true); }} aria-label="Filter by detection language" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 outline-none">
             <option value="all">All languages</option>{languages.map((item) => <option key={item} value={item}>{detectionLanguageLabel(item)}</option>)}
           </select>
-          <select value={severity} onChange={(e) => setSeverity(e.target.value)} aria-label="Filter by severity" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 outline-none"><option value="all">All severities</option>{[4, 3, 2, 1, 0].map((item) => <option key={item} value={item}>{detectionSeverityLabel(item)}</option>)}</select>
-          <select value={iocType} onChange={(e) => setIocType(e.target.value)} aria-label="Filter by IOC type" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 outline-none"><option value="all">All IOC types</option><option value="domain">Domains</option><option value="ip">IP addresses</option><option value="url">URLs</option><option value="hash">File hashes</option></select>
-          <select value={reviewStatus} onChange={(e) => setReviewStatus(e.target.value)} aria-label="Filter by review status" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 outline-none"><option value="all">All review statuses</option><option value="draft">Draft</option><option value="reviewed">Reviewed</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>
-          <select value={validationLevel} onChange={(e) => setValidationLevel(e.target.value)} aria-label="Filter by validation level" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 outline-none"><option value="all">All validation</option><option value="structural">Structural</option><option value="compiled">Compiled</option><option value="fixture_tested">Fixture tested</option><option value="unavailable">Structural only</option></select>
-          <select value={mappingProfile} onChange={(e) => setMappingProfile(e.target.value)} aria-label="Filter by field mapping" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 outline-none"><option value="all">All mappings</option>{mappings.map((item) => <option key={item} value={item}>{item}</option>)}</select>
-          <select value={qualityBand} onChange={(e) => setQualityBand(e.target.value)} aria-label="Filter by rule quality" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 outline-none"><option value="all">All quality</option><option value="strong">Strong</option><option value="review">Review</option><option value="weak">Weak</option><option value="do_not_deploy">Do not deploy</option></select>
-          <select value={freshness} onChange={(e) => setFreshness(e.target.value)} aria-label="Filter by evidence freshness" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 outline-none"><option value="all">All freshness</option><option value="fresh">Fresh</option><option value="review_due">Review due</option><option value="expired">Expired</option><option value="unknown">Unknown age</option></select>
+          {advancedFilters}
           <select value={pageSize} onChange={(e) => { const size = Number(e.target.value); setPageSize(size); writePreferences({ pageSize: size }); }} aria-label="Rules per page" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 outline-none"><option value={10}>10 per page</option><option value={20}>20 per page</option><option value={50}>50 per page</option></select>
           <select aria-label="Rule view" value={view} onChange={(e) => { setView(e.target.value); writePreferences({ view: e.target.value as "compact" | "card" }); }} className="rounded-xl border border-zinc-800 bg-zinc-900 p-2"><option value="compact">Compact</option><option value="card">Cards</option></select>
           <label className="flex items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-400"><input type="checkbox" checked={showExcluded} onChange={(e) => setShowExcluded(e.target.checked)} /> Show excluded</label>

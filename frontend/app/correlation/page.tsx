@@ -81,8 +81,8 @@ export default function CorrelationPage() {
             </dl>
 
             <p className="text-xs text-zinc-600 leading-relaxed pt-2 border-t border-zinc-800">
-              Correlation is included as additive context on completed investigations. It connects
-              existing findings and never changes severity, confidence, or priority.
+              Open a completed investigation to see connections between findings. These connections do not change severity, confidence or priority.
+              <Link href="/workspace" className="mt-3 block text-sm text-sky-400">Browse investigations →</Link>
             </p>
           </div>
         )}
