@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { DayIcon } from "@/components/DaybreakNav";
 import Link from "next/link";
-import { useAppearance } from "@/components/Appearance";
+import { useAppearance, useMobileDaybreak } from "@/components/Appearance";
 
 /** Keep one set of links so docking preserves keyboard focus and semantics. */
 export function FeedViewNavigation({ selected, headerRef }: {
@@ -12,6 +12,7 @@ export function FeedViewNavigation({ selected, headerRef }: {
 }) {
   const slotRef = useRef<HTMLDivElement>(null);
   const appearance = useAppearance();
+  const mobile = useMobileDaybreak();
   const canDock = appearance === "classic";
   const [placement, setPlacement] = useState({ docked: false, top: 200, left: 32 });
 
@@ -58,10 +59,10 @@ export function FeedViewNavigation({ selected, headerRef }: {
       className={docked
         ? "feed-side-navigation fixed z-20 flex w-36 flex-col gap-1 overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-950 p-2 shadow-lg"
         : "flex flex-wrap gap-2 border-b border-zinc-800 pb-3"}>
-      {(["news", "vulnerabilities", "poc", "iocs"] as const).map((tab) => <Link key={tab}
+      {(mobile ? ["news", "vulnerabilities", "iocs", "poc"] as const : ["news", "vulnerabilities", "poc", "iocs"] as const).map((tab) => <Link key={tab}
         aria-current={selected === tab ? "page" : undefined}
         className={`rounded-lg px-3 py-2 text-sm capitalize focus-visible:outline focus-visible:outline-sky-400 ${selected === tab ? "bg-zinc-800 text-white" : "text-zinc-400 hover:bg-zinc-900"}`}
-        href={`/threat-feed?tab=${tab}`}>{appearance === "daybreak" && <DayIcon name={({news:"feed", vulnerabilities:"shield",poc:"tools",iocs:"list"} as const)[tab]}/>}{tab === "poc" ? "PoC & Tools" : tab === "iocs" ? "IOC Reports" : tab === "news" ? "News" : "Vulnerabilities"}</Link>)}
+        href={`/threat-feed?tab=${tab}`}>{appearance === "daybreak" && <DayIcon name={({news:"feed", vulnerabilities:"shield",poc:"tools",iocs:"list"} as const)[tab]}/>}{tab === "poc" ? "PoC & Tools" : tab === "iocs" ? (mobile ? "IOCs" : "IOC Reports") : tab === "news" ? "News" : "Vulnerabilities"}</Link>)}
     </nav>
   </div>;
 }

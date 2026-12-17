@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { SystemStatus } from "./SystemStatus";
-import { AppearancePicker, ToneToggle } from "./Appearance";
+import { AppearancePicker, ToneToggle, useMobileDaybreak } from "./Appearance";
 
 const icons = {
   search: "M20 20l-5-5M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0",
@@ -59,7 +59,14 @@ type Props = {
 };
 
 export function DaybreakNav({ pathname, signedIn, signOut, workspace, intelligence, counts }: Props) {
+  const mobile = useMobileDaybreak();
   const menu = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const desktop = matchMedia("(min-width: 761px)");
+    const close = () => { if (desktop.matches) menu.current?.close(); };
+    desktop.addEventListener("change", close);
+    return () => desktop.removeEventListener("change", close);
+  }, []);
   const search = {href:"/",label:"Search"};
   const feed = {href:"/threat-feed",label:"Threat Feed"};
   const monitor = intelligence.find(item => item.href === "/intelligence/monitoring");
@@ -99,13 +106,13 @@ export function DaybreakNav({ pathname, signedIn, signOut, workspace, intelligen
   </>;
   return <>
     <nav aria-label="Primary navigation" className="day-rail">{logo}{links}</nav>
-    <header className="app-navigation day-top">
+    <header className="app-navigation day-top" data-home={pathname === "/"}>
       {logo}
       <div className="day-crumb">ThreatLens <DayIcon name="right" /><b>{current?.label ?? "Sign in"}</b></div>
       <SystemStatus />
       <button className="day-jump" type="button" onClick={jump}><DayIcon name="search" />Jump to… <kbd>Ctrl K</kbd></button>
-      <AppearancePicker />
-      <ToneToggle />
+      {!mobile && <><AppearancePicker /><ToneToggle /></>}
+      <button className="mobile-profile" type="button" aria-haspopup="dialog" aria-label="Account and appearance" onClick={() => menu.current?.showModal()}><DayIcon name="user" /></button>
       {signedIn ? <Link className="day-gear" aria-label="Settings shortcut" href="/settings"><DayIcon name="settings" /></Link>
         : <Link href="/login" className="day-login">Sign in</Link>}
     </header>
@@ -113,13 +120,16 @@ export function DaybreakNav({ pathname, signedIn, signOut, workspace, intelligen
       {navLink(search)}{navLink({...feed,label:"Feed"})}
       {signedIn && navLink({href:"/workspace",label:"Work"})}
       {signedIn && monitor && navLink({...monitor,label:"Monitor"})}
-      <button type="button" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}><DayIcon name="more"/>More</button>
+      <button type="button" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}><DayIcon name="grid"/>More</button>
     </nav>
-    <dialog ref={menu} className="day-sheet" aria-label="All destinations">
+    <dialog ref={menu} className="day-sheet" aria-label="All destinations" onClick={event => {
+      if (event.target === event.currentTarget && event.clientY < event.currentTarget.getBoundingClientRect().top) menu.current?.close();
+    }}>
       <div className="flex justify-between">
-        <button type="button" onClick={jump}>Jump to…</button>
+        <button type="button" onClick={jump}><DayIcon name="search"/>Jump to…</button>
         <button type="button" aria-label="Close navigation" onClick={() => menu.current?.close()}><DayIcon name="close"/></button>
       </div>
+      {mobile && <div className="mobile-preferences"><span>Appearance</span><AppearancePicker /><ToneToggle /></div>}
       {links}
     </dialog>
   </>;

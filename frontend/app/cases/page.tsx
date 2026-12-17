@@ -1,6 +1,6 @@
 "use client";
 import { WorkPreview } from "@/components/experience/WorkPreview";
-import { WorkHeader } from "@/components/experience/WorkHeader";
+import { WorkHeader, WorkFilters } from "@/components/experience/WorkHeader";
 import { FilterSummary } from "@/components/ui/FilterSummary";
 import { useListFilters } from "@/hooks/useListFilters";
 
@@ -133,48 +133,50 @@ export default function CasesPage() {
             aria-label="Search case titles"
             className="flex-1 min-w-[160px] bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-zinc-600"
           />
-          <select
-            value={status}
-            onChange={(e) => setStatus(e.target.value as CaseStatus | "")}
-            aria-label="Filter by status"
-            className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none focus:border-zinc-600"
-          >
-            {STATUS_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-          <select
-            value={priority}
-            onChange={(e) => setPriority(e.target.value as CasePriority | "")}
-            aria-label="Filter by priority"
-            className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none focus:border-zinc-600"
-          >
-            {PRIORITY_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-          <input
-            type="text"
-            value={owner}
-            onChange={(e) => setOwner(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && load()}
-            placeholder="Owner…"
-            aria-label="Filter by owner"
-            className="w-32 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-zinc-600"
-          />
-          <input
-            type="text"
-            value={tag}
-            onChange={(e) => setTag(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && load()}
-            placeholder="Tag…"
-            aria-label="Filter by tag"
-            className="w-28 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-zinc-600"
-          />
+          <WorkFilters>
+            <select
+              value={status}
+              onChange={(e) => setStatus(e.target.value as CaseStatus | "")}
+              aria-label="Filter by status"
+              className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none focus:border-zinc-600"
+            >
+              {STATUS_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <select
+              value={priority}
+              onChange={(e) => setPriority(e.target.value as CasePriority | "")}
+              aria-label="Filter by priority"
+              className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none focus:border-zinc-600"
+            >
+              {PRIORITY_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              value={owner}
+              onChange={(e) => setOwner(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && load()}
+              placeholder="Owner…"
+              aria-label="Filter by owner"
+              className="w-32 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-zinc-600"
+            />
+            <input
+              type="text"
+              value={tag}
+              onChange={(e) => setTag(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && load()}
+              placeholder="Tag…"
+              aria-label="Filter by tag"
+              className="w-28 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-zinc-600"
+            />
+          </WorkFilters>
         </div>
 
         <FilterSummary filters={[

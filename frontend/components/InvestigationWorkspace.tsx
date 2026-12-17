@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { useExperiencePreferences, writePreferences } from "@/lib/experiencePreferences";
 import type { DetectionPackage } from "@/lib/api";
 import { WorkflowStrip } from "./experience/WorkflowStrip";
+import { useMobileDaybreak } from "./Appearance";
 import { ResultOverview } from "./experience/ResultOverview";
 
 import type { AttributedReference, AttributedRelationship, InvestigationResponse } from "@/lib/api";
@@ -76,8 +77,17 @@ export function InvestigationWorkspace({ data, timestamp, onInvestigateRelated, 
     });
   }, [threat_intelligence.references, knowledge.references]);
 
+  const mobile = useMobileDaybreak();
+  const assessment = summary && (
+    <details className="assessment-details" open={!preferences.collapsed.includes("assessment")}
+      onToggle={(event) => rememberSection("assessment", event.currentTarget.open)}>
+      <summary className="cursor-pointer text-xs text-zinc-400">Assessment overview</summary>
+      <ResultOverview data={data} summary={summary} scope={scope} />
+    </details>
+  );
   return (
     <div className="w-full space-y-4 text-left" role="main" aria-label="Investigation workspace">
+      {mobile && assessment}
       {/* ── 0. Save to Workspace (Phase 8.0 — persistence, separate from search) ── */}
       {summary && (
         <div className="workflow-actions w-full">
@@ -99,7 +109,7 @@ export function InvestigationWorkspace({ data, timestamp, onInvestigateRelated, 
 
       {/* ── 2. Investigation assessment (reasoning headline) ──────── */}
       {summary && <InvestigationSummaryCard summary={summary} />}
-      {summary && <details className="assessment-details" open={!preferences.collapsed.includes("assessment")} onToggle={(event) => rememberSection("assessment", event.currentTarget.open)}><summary className="cursor-pointer text-xs text-zinc-400">Assessment overview</summary><ResultOverview data={data} summary={summary} scope={scope} /></details>}
+      {!mobile && assessment}
 
       <ProviderAgreementCard result={threat_intelligence} />
 

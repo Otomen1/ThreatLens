@@ -94,7 +94,7 @@
   .news-sidebar { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .day-metrics > div { padding-inline: 12px; font-size: 13px; }
 }
-@media(max-width:730px) {
+@media(max-width:760px) {
   [data-appearance=daybreak] .feed-header-slot .threat-feed-frame { display: block; }
   [data-appearance=daybreak] .feed-header-slot form { width: 100%; }
   [data-appearance=daybreak] [aria-label="Threat Feed views"][data-docked=false] a { margin: 0; padding: 8px 3px; font-size: 13px; }
@@ -111,7 +111,7 @@
   .story-list .topic-art { width: 54px; height: 54px; }
 }
 
-@media(max-width:730px) {
+@media(max-width:760px) {
   [data-appearance=daybreak] .vulnerability-page {
     & .feed-table table, & .feed-table tbody { display: block; }
     & .feed-table thead {
@@ -126,7 +126,7 @@
   }
 }
 
-@media(max-width:730px) {
+@media(max-width:760px) {
   [data-appearance=daybreak] {
     & .feed-header-slot .threat-feed-frame { padding-block: 10px; }
     & .feed-header-slot [data-compact=false] h1 { font-size: 23px; margin-bottom: 8px; }

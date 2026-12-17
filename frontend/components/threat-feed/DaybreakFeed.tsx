@@ -43,7 +43,7 @@ export function useRowBookmarks(kind: SavedKind, enabled: boolean) {
 
 export function RefreshMenu({ actions }: { actions: ReactNode }) {
   return <details className="day-refresh">
-    <summary className="feed-control">↻ Refresh ▾</summary>
+    <summary className="feed-control" aria-label="Refresh options">↻ Refresh ▾</summary>
     <div>{actions}<FeedRefreshHelp /></div>
   </details>;
 }

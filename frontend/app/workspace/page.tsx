@@ -2,7 +2,7 @@
 
 import { LoadingRows } from "@/components/ui/Skeleton";
 import { WorkPreview } from "@/components/experience/WorkPreview";
-import { WorkHeader } from "@/components/experience/WorkHeader";
+import { WorkHeader, WorkFilters } from "@/components/experience/WorkHeader";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -65,6 +65,7 @@ export default function WorkspacePage() {
         },
         controller.signal,
       );
+      if (!Array.isArray(res?.investigations)) throw new Error("Saved checks could not be read.");
       if (!controller.signal.aborted) setState({ kind: "ready", items: res.investigations });
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
@@ -124,30 +125,32 @@ export default function WorkspacePage() {
             aria-label="Search saved investigations"
             className="flex-1 min-w-[180px] bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-zinc-600"
           />
-          <select
-            value={status}
-            onChange={(e) => setStatus(e.target.value as WorkspaceStatus | "")}
-            aria-label="Filter by status"
-            className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none focus:border-zinc-600"
-          >
-            {STATUS_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-          <select
-            value={severity}
-            onChange={(e) => setSeverity(e.target.value)}
-            aria-label="Filter by severity"
-            className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none focus:border-zinc-600"
-          >
-            {SEVERITY_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+          <WorkFilters>
+            <select
+              value={status}
+              onChange={(e) => setStatus(e.target.value as WorkspaceStatus | "")}
+              aria-label="Filter by status"
+              className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none focus:border-zinc-600"
+            >
+              {STATUS_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <select
+              value={severity}
+              onChange={(e) => setSeverity(e.target.value)}
+              aria-label="Filter by severity"
+              className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-zinc-300 focus:outline-none focus:border-zinc-600"
+            >
+              {SEVERITY_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </WorkFilters>
         </div>
         <FilterSummary filters={[
           ...(query.trim() ? [{ key: "query", label: "Search", value: query, remove: () => setQuery("") }] : []),

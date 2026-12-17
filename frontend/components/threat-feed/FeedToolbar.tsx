@@ -1,5 +1,7 @@
 "use client";
 
+import { MobileSheet, useMobileDaybreak } from "../ui/MobileSheet";
+import { DayIcon } from "../DaybreakNav";
 import { useFeedParams } from "./FeedPanelContext";
 import { RefreshMenu } from "./DaybreakFeed";
 import type { ReactNode } from "react";
@@ -10,21 +12,34 @@ import { FeedPresets } from "./FeedPresets";
 import { FeedTableControls } from "./FeedExperience";
 
 /** Primary filters stay visible; optional presentation controls share one disclosure. */
-export function FeedToolbar({ table, region, children, actions, quick }: { quick?: ReactNode; table: FeedTable; region?: FeedRegion; children: ReactNode; actions?: ReactNode }) {
+export function FeedToolbar({ table, region, children, actions, quick, mobileQuick }: { mobileQuick?: ReactNode; quick?: ReactNode; table: FeedTable; region?: FeedRegion; children: ReactNode; actions?: ReactNode }) {
+  const mobile = useMobileDaybreak();
   const view = table === "news" ? "news" : table === "vulnerability" ? "vulnerabilities" : "iocs";
   const params = useFeedParams();
   const active = (table === "news" ? ["query", "topic", "source"] : view === "iocs" ? ["query", "kind", "vendor", "hours", "sort"] : ["query", "source"])
     .filter(name => params.get(name)).length;
+  const secondary = <>
+    {children}
+    <FeedFilters newsRegion={region} />
+    <FeedPresets view={view} region={region} />
+    <FeedTableControls table={table} />
+  </>;
+  if (quick && mobile) return <section aria-label="Feed toolbar" className="day-toolbar mobile-toolbar">
+    {mobileQuick ?? quick}
+    <MobileSheet title="Filters" label={active ? "Filters (" + active + ")" : "Filters"} trigger={<><DayIcon name="settings"/>{active || null}</>}>
+      <div className="day-filters"><div className="space-y-3">
+        {mobileQuick != null && quick}
+        {secondary}
+      </div></div>
+    </MobileSheet>
+    <RefreshMenu actions={actions} />
+  </section>;
   if (quick) return <section aria-label="Feed toolbar" className="day-toolbar">
+    {table === "news" && mobileQuick}
     {quick}
     <details className="day-filters">
       <summary className="feed-control">Filters{active > 0 ? " (" + active + ")" : ""} ▾</summary>
-      <div className="space-y-3">
-        {children}
-        <FeedFilters newsRegion={region} />
-        <FeedPresets view={view} region={region} />
-        <FeedTableControls table={table} />
-      </div>
+      <div className="space-y-3">{secondary}</div>
     </details>
     <RefreshMenu actions={actions} />
   </section>;

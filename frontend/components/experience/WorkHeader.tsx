@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { DayIcon } from "../DaybreakNav";
+import { MobileSheet, useMobileDaybreak } from "../ui/MobileSheet";
 import { useAppearance } from "../Appearance";
 
 const pages = [
@@ -12,6 +14,7 @@ const pages = [
 ];
 
 export function WorkHeader({ children }: { children: ReactNode }) {
+  const mobile = useMobileDaybreak();
   const pathname = usePathname();
   const day = useAppearance() === "daybreak";
   if (!day) return <header>{children}</header>;
@@ -19,8 +22,16 @@ export function WorkHeader({ children }: { children: ReactNode }) {
     <h1>My work</h1>
     <p>{pages.find(([href]) => href === pathname)?.[2]}</p>
     <nav className="day-work-links" aria-label="My work">
-      {pages.map(([href, name]) => <Link key={href} href={href}
-        aria-current={pathname === href ? "page" : undefined}>{name}</Link>)}
+      {pages.map(([href, name], index) => <Link key={href} href={href}
+        aria-current={pathname === href ? "page" : undefined}>{mobile ? ["Checks", "Cases", "Rules"][index] : name}</Link>)}
     </nav>
   </header>;
+}
+
+export function WorkFilters({ children }: { children: ReactNode }) {
+  const mobile = useMobileDaybreak();
+  if (!mobile) return <>{children}</>;
+  return <MobileSheet title="Work filters" trigger={<DayIcon name="settings" />}>
+    <div className="mobile-work-filters">{children}</div>
+  </MobileSheet>;
 }

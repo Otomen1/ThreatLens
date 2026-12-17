@@ -1,5 +1,6 @@
 "use client";
 
+import { MobileSheet, useMobileDaybreak } from "../ui/MobileSheet";
 import { useAppearance } from "@/components/Appearance";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -16,6 +17,7 @@ import { button, input, panel, CtiError, ctiFailure } from "./shared";
 
 const VIEW_LABELS = { brief: "Daily brief", all: "All Intelligence", ...CATEGORIES, bookmarks: "Bookmarks" };
 export function CtiMonitor() {
+  const mobile = useMobileDaybreak();
   const day = useAppearance() === "daybreak";
   const params = useSearchParams();
   const router = useRouter();
@@ -97,16 +99,18 @@ export function CtiMonitor() {
   </>;
   return <main className="mx-auto min-h-screen max-w-6xl space-y-5 px-4 py-8 sm:py-10">
     <header className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs text-zinc-400">Intelligence / CTI Monitor</p><h1 className="mt-1 text-2xl font-semibold text-white">CTI Monitor</h1><p className="mt-2 max-w-2xl text-sm text-zinc-400">Public reporting on vulnerabilities, breaches and ransomware. Claims retain their source and evidence.</p></div><div className="flex flex-wrap gap-2"><Link className={button} href="/settings/cti">Settings</Link><button className={button} type="button" disabled={collecting || !!blocked} aria-describedby="cti-collection-reason" onClick={() => setConfirm(true)}>{collecting ? "Requesting collection…" : "Refresh reports"}</button></div></header>
+    <MonitorStatus mobile={mobile} label={home.data ? usageLabel(home.data.usage.status) : "Loading monitoring status…"}>
     <DataLocation kind="Saved to database" detail="Owner-only · 90 days unless bookmarked · Separate from investigation backups" />
     <div className="space-y-2 rounded-lg border border-zinc-800 p-3 text-xs text-zinc-400" role="status"><p className="font-medium text-zinc-200">{home.data ? usageLabel(home.data.usage.status) : "Loading monitoring status…"}</p><p>Last successful collection: {ctiTime(home.data?.usage.last_success_at)} · Next window: {ctiTime(home.data?.usage.next_due_at)}</p><p id="cti-collection-reason">{blocked ?? "Manual collection checks account credit and shares the scheduled result limits."}</p></div>
+    </MonitorStatus>
     {confirm && <div className={`${panel} space-y-3`} role="alertdialog" aria-labelledby="cti-start-title"><h2 id="cti-start-title" className="font-medium">Start a live collection?</h2><p className="text-sm text-zinc-400">This consumes Apify credit. Credit and source limits are checked again on the server. No automatic retries run.</p><div className="flex flex-wrap gap-2"><button className={button} type="button" onClick={() => void collect()}>Confirm collection</button><button className={button} type="button" onClick={() => setConfirm(false)}>Cancel</button></div></div>}
     <CtiError error={collectionError} /><p className="text-sm text-sky-300" role="status">{collectionMessage}</p>
     <CtiError error={home.error} retained={!!home.data} retry={home.retry} />
-    {home.loading && !home.data ? <LoadingRows rows={1} label="Loading CTI overview" /> : home.data && <div className="grid grid-cols-3 gap-2 sm:gap-3"><Stat label="New reports in 24h" value={Object.values(home.data.counts).reduce((sum, count) => sum + count, 0)} /><Stat label="High priority in brief" value={metrics.high} /><Stat label="CVE IDs in brief" value={metrics.cves} /></div>}
+    {home.loading && !home.data ? <LoadingRows rows={1} label="Loading CTI overview" /> : home.data && <div className="cti-highlights grid grid-cols-3 gap-2 sm:gap-3"><Stat label="New reports in 24h" value={Object.values(home.data.counts).reduce((sum, count) => sum + count, 0)} /><Stat label="High priority in brief" value={metrics.high} /><Stat label="CVE IDs in brief" value={metrics.cves} /></div>}
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_280px]"><section className="min-w-0 space-y-4" aria-label="CTI reports">
       <nav className="flex flex-wrap gap-2" aria-label="CTI categories">{CTI_VIEWS.map(name => <Link key={name} href={`${CTI_PATH}?${new URLSearchParams({ ...Object.fromEntries([...params].filter(([key]) => key !== "page" && key !== "view")), view: name })}`} scroll={false} aria-current={view === name ? "page" : undefined} className={`${button} ${view === name ? "bg-zinc-800 text-white" : "text-zinc-400"}`}>{VIEW_LABELS[name]}</Link>)}</nav>
       <form onSubmit={submit} className="flex flex-wrap gap-2"><label className="sr-only" htmlFor="cti-search">Search saved CTI reports</label><input className={`${input} flex-1`} id="cti-search" value={search} onChange={event => setSearch(event.target.value)} maxLength={200} placeholder="Search keyword or exact CVE…" /><button className={button} type="submit">Search</button></form>
-      {day ? <details className="cti-filter-panel"><summary className="day-chip">Filters{hasFilters && " · Active"}</summary>{filters}</details> : filters}
+      {mobile ? <MobileSheet title="Report filters" trigger={hasFilters ? "Filters · Active" : "Filters"}>{filters}</MobileSheet> : day ? <details className="cti-filter-panel"><summary className="day-chip">Filters{hasFilters && " · Active"}</summary>{filters}</details> : filters}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400"><p role="status">{read.loading ? read.data ? "Updating… Previous results are retained." : "Loading saved reports…" : `${total} ${view === "brief" ? "reports in the daily brief" : "matching reports"}`}</p><button type="button" className={button} disabled={read.loading} onClick={() => { home.retry(); if (view !== "brief") archive.retry(); }}>Reload saved reports</button></div>
       {view === "brief" && <p className="text-xs text-zinc-400">Up to 20 selected reports from the last 24 hours. Filters apply to this brief. Open All Intelligence for the full archive.</p>}
       {view !== "brief" && <CtiError error={archive.error} retained={!!archive.data} retry={archive.retry} />}
@@ -116,3 +120,11 @@ export function CtiMonitor() {
   </main>;
 }
 function Stat({ label, value }: { label: string; value: number }) { return <div className={panel}><p className="text-xs text-zinc-400">{label}</p><p className="mt-2 text-2xl font-semibold tabular-nums text-white">{value}</p></div>; }
+
+function MonitorStatus({ mobile, label, children }: { mobile: boolean; label: string; children: React.ReactNode }) {
+  if (!mobile) return <>{children}</>;
+  return <details className="mobile-monitor-status">
+    <summary>Collection · {label}</summary>
+    {children}
+  </details>;
+}

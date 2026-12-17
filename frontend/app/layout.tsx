@@ -7,6 +7,7 @@ import "./midnight-slate.css";
 import "./daybreak.css";
 import "./daybreak-feed.css";
 import "./daybreak-layout.css";
+import "./daybreak-mobile.css";
 
 import { AppNav } from "@/components/AppNav";
 import { AppEnhancements } from "@/components/AppEnhancements";
@@ -23,7 +24,7 @@ const jetbrainsMono = JetBrains_Mono({
   variable: "--font-mono",
 });
 
-export const viewport: Viewport = { themeColor: "#5836b6" };
+export const viewport: Viewport = { viewportFit: "cover", themeColor: "#5836b6" };
 
 export const metadata: Metadata = {
   title: "ThreatLens",

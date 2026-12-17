@@ -66,9 +66,10 @@ test("presets retain safe filters only, restore regional state and survive reloa
   await page.getByLabel("Preset name", { exact: true }).fill("Critical vulnerabilities");
   await page.getByRole("button", { name: "Save preset", exact: true }).click();
   await page.reload();
-  await page.getByText("More options", { exact: true }).click();
-  await page.getByText("Filter presets · Browser-local", { exact: true }).click();
-  await page.getByLabel("Saved filter presets").selectOption({ label: "AhnLab 30 days · News" });
+  const toolbar = page.locator(".vulnerability-page:visible").getByRole("region", { name: "Feed toolbar" });
+  await toolbar.getByText("More options", { exact: true }).click();
+  await toolbar.getByText("Filter presets · Browser-local", { exact: true }).click();
+  await toolbar.getByLabel("Saved filter presets").selectOption({ label: "AhnLab 30 days · News" });
   await page.getByRole("button", { name: "Apply preset", exact: true }).click();
   await expect(page).toHaveURL(/\/news\/global\?source=ahnlab&hours=720$/);
   await expect(page.getByRole("heading", { name: "Global news", exact: true })).toBeVisible();

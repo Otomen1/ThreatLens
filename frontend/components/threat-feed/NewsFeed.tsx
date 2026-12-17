@@ -1,6 +1,6 @@
 "use client";
 
-import { useAppearance } from "@/components/Appearance";
+import { useAppearance, useMobileDaybreak } from "@/components/Appearance";
 import { NewsSidebar, CollectionTime } from "./DaybreakFeed";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -53,6 +53,7 @@ export default function NewsFeed({ region }: { region?: FeedRegion }) {
   const category = region ? undefined : NEWS_CATEGORIES.find(({ id }) => id === params.get("category"));
   const categoryRegion = category ? NEWS_REGIONS.find((value) => value === params.get("region")) : undefined;
   const day = useAppearance() === "daybreak";
+  const mobile = useMobileDaybreak();
   const paginated = Boolean(region || category);
   const query = params.get("query") ?? "";
   const source = validNewsSource(params.get("source"));
@@ -148,11 +149,15 @@ export default function NewsFeed({ region }: { region?: FeedRegion }) {
       {!day && home && <FeedStats label="News activity" items={[{ label: "New in 24 hours", value: Object.values(home.summary.regions).reduce((sum, value) => sum + value.recent, 0) }, { label: "Source-reported entities", value: home.summary.new_iocs }, { label: "Last refresh", value: home.summary.last_refreshed_at ? <FeedDate value={home.summary.last_refreshed_at} relative /> : "Not refreshed yet", compact: true }]} />}
       <div className={day && home ? "story-layout" : undefined}>
       <section className="space-y-4" aria-label="News listing">
-        {day && home && !paginated && <div className="day-regions">
-          {NEWS_REGIONS.map(key => <Link key={key} href={newsHref(key, params)}>{NEWS_REGION_DETAILS[key].label} <b>{home.sections[key].total}</b></Link>)}
-        </div>}
         {!day && home && <FeedBrief />}
-        <FeedToolbar table="news" region={region} actions={actions} quick={day && <>
+        <FeedToolbar table="news" region={region} actions={actions} mobileQuick={<>{day && home && !paginated && <div className="day-regions">
+          <Link className="phone-all" aria-current="page" href={newsHref(undefined, params)}>All</Link>
+          {(mobile ? (["malaysia", "southeast_asia", "global"] as const) : NEWS_REGIONS).map(key =>
+            <Link key={key} href={newsHref(key, params)} aria-label={NEWS_REGION_DETAILS[key].label + " · " + home.sections[key].total}>
+              {mobile && key === "southeast_asia" ? "SEA" : NEWS_REGION_DETAILS[key].label}
+              {!mobile && <b>{home.sections[key].total}</b>}
+            </Link>)}
+        </div>}</>} quick={day && <>
           {!paginated && <><h2 className="mr-auto">Latest stories</h2>
             <select aria-label="Sort latest ten stories" value={reverse ? "oldest" : "newest"} onChange={event => update("order", event.target.value)} className="feed-control">
               <option value="newest">Newest first</option><option value="oldest">Oldest of latest 10</option>

@@ -244,3 +244,34 @@ test("Daybreak mode follows the system and remembers an explicit override", asyn
   await expect(tone).toHaveValue("dark");
   await expect(surface).toHaveCSS("background-color",dark);
 });
+
+test("Daybreak phone keeps input while changing scan options and opens Work filters", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.addInitScript(() => localStorage.setItem("threatlens:appearance:v1", "daybreak"));
+  await mockOwnerSignIn(page);
+  await page.goto("/");
+  const input = page.getByLabel("Search one or more IOCs");
+  await input.fill("example.test");
+  await page.getByRole("button", { name: "Scan options" }).click();
+  await expect.poll(() => page.getByRole("dialog", { name: "Scan options" }).evaluate(el =>
+    Math.abs(el.getBoundingClientRect().bottom - innerHeight))).toBeLessThan(2);
+  await page.getByLabel("Scan mode").selectOption("fast");
+  await page.getByRole("button", { name: "Check a list" }).click();
+  await expect(input).toHaveValue("example.test");
+  await expect(input).toHaveAttribute("rows", "5");
+  await expect(input).toBeFocused();
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("button", { name: "Toggle dark mode" }).click();
+  await expect(page.locator(".appearance-shell")).toHaveAttribute("data-tone","dark");
+  await page.keyboard.press("Escape");
+  await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: "Work" }).click();
+  // The default fixture deliberately lacks the investigations array.
+  await expect(page.getByRole("alert").filter({ hasText: "Saved checks could not be read" })).toBeVisible();
+  await page.route("**/api/v1/workspace*", route => route.fulfill({ json: { investigations: [], total: 0 } }));
+  await page.getByRole("button", { name: "Retry saved-data read" }).click();
+  await expect(page.getByText(/No saved investigations yet/)).toBeVisible();
+  await page.getByRole("button", { name: "Work filters" }).click();
+  await expect(page.getByLabel("Filter by severity")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByLabel("Filter by severity")).toBeHidden();
+});

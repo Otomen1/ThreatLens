@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 
 type Appearance = keyof typeof labels;
 const key = "threatlens:appearance:v1";
@@ -86,4 +86,16 @@ export function ToneToggle() {
       <path d="M21 14A9.4 9.4 0 0 1 10 3 9.3 9.3 0 1 0 21 14Z"/>
     </svg>
   </button>;
+}
+
+const query = "(max-width: 760px)";
+function subscribe(onChange: () => void) {
+  const device = window.matchMedia(query);
+  device.addEventListener("change", onChange);
+  return () => device.removeEventListener("change", onChange);
+}
+
+export function useMobileDaybreak() {
+  const narrow = useSyncExternalStore(subscribe, () => window.matchMedia(query).matches, () => false);
+  return useAppearance() === "daybreak" && narrow;
 }

@@ -211,7 +211,7 @@ test("Daybreak mobile IOC reports put results before secondary filters", async (
   await expect(page.getByRole("link", { name: ioc.title }).first()).toBeInViewport();
   const vendor = page.getByLabel("IOC vendor", { exact: true });
   await expect(vendor).toBeHidden();
-  await page.locator(".day-filters > summary").click();
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
   await expect(vendor).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
 });
@@ -256,4 +256,33 @@ test("Daybreak keeps feed navigation reachable across desktop and mobile", async
   await page.keyboard.press("Escape");
   await expect(more).toBeFocused();
   await expect(page.getByLabel("Threat Feed views")).toBeInViewport();
+});
+
+test("Daybreak phone sheets keep the feed accessible and submit only on request", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem("threatlens:appearance:v1", "daybreak"));
+  await fixtures(page);
+  await page.goto("/threat-feed");
+  await expect(page.getByRole("link", { name: /^Malaysia ·/ })).toBeInViewport();
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "Filters" });
+  await expect(sheet.getByLabel("Sort latest ten stories")).toBeVisible();
+  await sheet.getByRole("button", { name: "Done" }).click();
+  await expect(sheet).toBeHidden();
+  await page.getByRole("button", { name: "Search the feed" }).click();
+  const search = page.getByLabel("Search all threat intelligence");
+  await expect(search).toBeFocused();
+  await search.fill("sample");
+  await expect(page).toHaveURL(/threat-feed$/);
+  await search.press("Enter");
+  await expect(page).toHaveURL(/view=search&q=sample/);
+  await expect(search).toBeHidden();
+  await expect(page.getByText("Search unavailable. Try searching again.")).toBeVisible();
+  await page.route("**/api/v1/threat-feed/search?*", route => route.fulfill({
+    json: { groups: { news: { items: [], total: 0, page: 1 } } },
+  }));
+  await page.getByRole("button", { name: "Search the feed" }).click();
+  await search.fill("updated");
+  await search.press("Enter");
+  await expect(page.getByText("No stored matches.")).toBeVisible();
 });

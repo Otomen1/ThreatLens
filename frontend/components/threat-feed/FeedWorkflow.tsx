@@ -11,13 +11,16 @@ type Reference = { kind: "news" | "vulnerability" | "ioc"; id: string; title: st
 type Search = { groups: Record<string, { items: Reference[]; total: number; page: number; page_size: number }>; poc_cve: string | null };
 type Related = { items: { record: Reference; reason: string; supporting_values: string[] }[]; cves: string[] };
 
-export function FeedSearchBox({ compact = false }: { compact?: boolean }) {
+export function FeedSearchBox({ compact = false, searchOnly = false }: { compact?: boolean; searchOnly?: boolean }) {
   const params = useSearchParams(); const router = useRouter();
   const day = useAppearance() === "daybreak";
   return <form className={`${compact ? "mt-2" : "mt-5"} flex gap-2`} onSubmit={(e) => {
     e.preventDefault(); const query = String(new FormData(e.currentTarget).get("q") ?? "").trim();
-    if (query) router.push(`/threat-feed?view=search&q=${encodeURIComponent(query)}`);
-  }}><input key={params.get("q") ?? ""} name="q" aria-label="Search all threat intelligence" maxLength={200} defaultValue={params.get("q") ?? ""} placeholder={day ? "Search the feed" : "Search all intelligence: CVE, IOC, product, report…"} className="feed-control min-w-0 flex-1 !justify-start" /><button aria-label="Search feed" className="feed-control feed-control-primary">Search</button><Link href="/threat-feed?view=saved" aria-current={params.get("view") === "saved" ? "page" : undefined} className={`feed-control ${params.get("view") === "saved" ? "feed-control-primary" : ""}`}>Saved</Link></form>;
+    if (query) {
+      e.currentTarget.closest("dialog")?.close();
+      router.push(`/threat-feed?view=search&q=${encodeURIComponent(query)}`);
+    }
+  }}><input key={params.get("q") ?? ""} name="q" aria-label="Search all threat intelligence" maxLength={200} defaultValue={params.get("q") ?? ""} placeholder={day ? "Search the feed" : "Search all intelligence: CVE, IOC, product, report…"} className="feed-control min-w-0 flex-1 !justify-start" /><button aria-label="Search feed" className="feed-control feed-control-primary">Search</button>{!searchOnly && <Link href="/threat-feed?view=saved" aria-current={params.get("view") === "saved" ? "page" : undefined} className={`feed-control ${params.get("view") === "saved" ? "feed-control-primary" : ""}`}>Saved</Link>}</form>;
 }
 
 export function UnifiedFeedSearch() {
@@ -28,8 +31,12 @@ export function UnifiedFeedSearch() {
     const query = new URLSearchParams(key); query.delete("view"); query.delete("tab");
     setMessage("Updating stored results…");
     void get<Search>(`/threat-feed/search?${query}`, controller.signal).then((value) => {
+      if (!value?.groups || typeof value.groups !== "object" || Array.isArray(value.groups)
+        || Object.values(value.groups).some(group => !Array.isArray(group?.items))) {
+        throw new Error("Invalid feed search response");
+      }
       if (!controller.signal.aborted) { setData(value); setMessage(""); }
-    }).catch(() => { if (!controller.signal.aborted) setMessage("Search unavailable. Previous results retained."); });
+    }).catch(() => { if (!controller.signal.aborted) setMessage("Search unavailable. Try searching again."); });
     return () => controller.abort();
   }, [key]);
   const update = (name: string, value: string) => { const next = new URLSearchParams(key); next.set(name, value); if (name === "sort") for (const k of ["news", "vulnerability", "ioc"]) next.delete(`${k}_page`); router.replace(`/threat-feed?${next}`, { scroll: false }); };

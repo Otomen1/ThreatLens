@@ -9,6 +9,12 @@ export function ResultOverview({ data, summary, saved = false, scope = "result" 
   const failed = providers.filter((p) => ["error", "timeout", "rate_limited", "unauthorized", "partial"].includes(p.status));
   return <section aria-label="Result overview" className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900 p-5 text-sm">
     <div className="flex flex-wrap justify-between gap-2"><h2 className="font-medium text-white">{!day && "At a glance · "}{summary.entity_value}</h2><DataLocation kind={saved ? "Saved to database" : "Temporary"} /></div>
+    {day && <div className="mobile-confidence">
+      <span className="confidence-ring" style={{ background: `conic-gradient(var(--purple) ${Math.max(0, Math.min(100, summary.overall_confidence.score))}%, var(--line) 0)` }}>
+        <b>{summary.overall_confidence.score}</b>
+      </span>
+      <div><strong>{severityLabel(summary.posture)} posture</strong><p>{confidenceBandLabel(summary.overall_confidence.band)} confidence</p></div>
+    </div>}
     <p className="text-zinc-300">{severityLabel(summary.posture)} posture · {confidenceBandLabel(summary.overall_confidence.band)} confidence ({summary.overall_confidence.score})</p>
     {!data && <p className="text-amber-300">Summary-only record: provider coverage and complete snapshot details are unavailable.</p>}
     {data && <><p className="text-xs text-zinc-400">Supporting coverage: {providers.filter((p) => ["ok", "partial"].includes(p.status)).map((p) => p.provider_display_name ?? p.provider).join(", ") || "No successful provider evidence"}</p><p className="text-xs text-zinc-400">{providers.filter((p) => ["not_found", "unsupported"].includes(p.status)).length} sources returned no data or do not support this entity. Missing evidence is not proof of safety.</p>{failed.length > 0 && <p className="text-amber-300">Partial coverage: {failed.map((p) => `${p.provider}: ${p.status}`).join(", ")}. Available findings remain usable.</p>}{(data.threat_intelligence.agreement?.conflicted || summary.overall_confidence.contested) && <p className="text-amber-300">Conflicting evidence: inspect the supporting and contradicting findings before acting.</p>}<p className="text-xs text-zinc-500">{data.cache?.status === "hit" ? `Cached result, ${data.cache.age_seconds ?? 0}s old` : "Retrieved provider result"}{data.cache?.expires_at ? ` · Cache expires ${data.cache.expires_at}` : ""}</p></>}

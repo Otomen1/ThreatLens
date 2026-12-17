@@ -1,7 +1,7 @@
 "use client";
 
 import { useAppearance } from "@/components/Appearance";
-import { WorkHeader } from "@/components/experience/WorkHeader";
+import { WorkHeader, WorkFilters } from "@/components/experience/WorkHeader";
 import Link from "next/link";
 import { FilterSummary, type ActiveFilter } from "@/components/ui/FilterSummary";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -195,13 +195,15 @@ export default function DetectionsPage() {
         </WorkHeader>
         <div className="flex flex-wrap gap-2">
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search rules…" aria-label="Search detection rules" className="min-w-[220px] flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm outline-none focus:border-zinc-600" />
-          <select value={language} onChange={(e) => { setLanguage(e.target.value); setFormatsOverride(true); }} aria-label="Filter by detection language" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 outline-none">
-            <option value="all">All languages</option>{languages.map((item) => <option key={item} value={item}>{detectionLanguageLabel(item)}</option>)}
-          </select>
-          {advancedFilters}
-          <select value={pageSize} onChange={(e) => { const size = Number(e.target.value); setPageSize(size); writePreferences({ pageSize: size }); }} aria-label="Rules per page" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 outline-none"><option value={10}>10 per page</option><option value={20}>20 per page</option><option value={50}>50 per page</option></select>
-          <select aria-label="Rule view" value={view} onChange={(e) => { setView(e.target.value); writePreferences({ view: e.target.value as "compact" | "card" }); }} className="rounded-xl border border-zinc-800 bg-zinc-900 p-2"><option value="compact">Compact</option><option value="card">Cards</option></select>
-          <label className="flex items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-400"><input type="checkbox" checked={showExcluded} onChange={(e) => setShowExcluded(e.target.checked)} /> Show excluded</label>
+          <WorkFilters>
+            <select value={language} onChange={(e) => { setLanguage(e.target.value); setFormatsOverride(true); }} aria-label="Filter by detection language" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 outline-none">
+              <option value="all">All languages</option>{languages.map((item) => <option key={item} value={item}>{detectionLanguageLabel(item)}</option>)}
+            </select>
+            {advancedFilters}
+            <select value={pageSize} onChange={(e) => { const size = Number(e.target.value); setPageSize(size); writePreferences({ pageSize: size }); }} aria-label="Rules per page" className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 outline-none"><option value={10}>10 per page</option><option value={20}>20 per page</option><option value={50}>50 per page</option></select>
+            <select aria-label="Rule view" value={view} onChange={(e) => { setView(e.target.value); writePreferences({ view: e.target.value as "compact" | "card" }); }} className="rounded-xl border border-zinc-800 bg-zinc-900 p-2"><option value="compact">Compact</option><option value="card">Cards</option></select>
+            <label className="flex items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-400"><input type="checkbox" checked={showExcluded} onChange={(e) => setShowExcluded(e.target.checked)} /> Show excluded</label>
+          </WorkFilters>
         </div>
         <FilterSummary filters={activeFilters} reset={() => { for (const [, , , setter] of filterOptions) setter("all"); setQuery(""); setShowExcluded(false); setPage(1); }} />
         {state === "loading" && <LoadingRows rows={4} label="Loading generated detections" />}
