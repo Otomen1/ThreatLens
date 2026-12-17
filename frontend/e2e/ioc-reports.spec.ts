@@ -55,3 +55,31 @@ test("IOC list uses cached fallback and remains responsive on mobile", async ({ 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   if (process.env.THREATLENS_VISUAL_CHECK === "1") await page.screenshot({ path: "test-results/ioc-reports-mobile.png", fullPage: true });
 });
+
+test("copy all writes the whole report as plain lines without a download", async ({ page }) => {
+  const indicators = Array.from({ length: 23 }, (_, i) => ({
+    ...items[0], id: String(i), value: `sample${i}.test`,
+  }));
+  await page.route("**/api/v1/threat-feed/ioc-reports/one", route => route.fulfill({
+    json: { report: { ...report, indicator_count: indicators.length }, indicators },
+  }));
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (value: string) => { document.body.dataset.testCopy = value; } },
+    });
+  });
+  const downloads: string[] = [];
+  page.on("download", file => downloads.push(file.suggestedFilename()));
+  await page.goto("/threat-feed/ioc-reports/one");
+  const copied = () => page.locator("body").getAttribute("data-test-copy");
+  await page.getByRole("button", { name: "Copy all (defanged)" }).click();
+  expect(await copied()).toBe(indicators.map(i => i.value.replace(".", "[.]")).join("\n"));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByLabel("Search report indicators").fill("sample22.test");
+  await page.getByRole("button", { name: "Select current page" }).click();
+  await page.getByRole("button", { name: "Copy all (normalized)" }).click();
+  expect(await copied()).toBe(indicators.map(i => i.value).join("\n"));
+  await page.getByRole("button", { name: "Copy selected (normalized)" }).click();
+  expect(await copied()).toBe("sample22.test");
+  expect(downloads).toEqual([]);
+});
