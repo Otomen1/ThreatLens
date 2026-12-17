@@ -1,12 +1,13 @@
 import { ReadingListProvider } from "@/components/threat-feed/Reader";
-import type { Metadata } from "next";
+import { InstallProvider } from "@/components/InstallApp";
+import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import "./midnight-slate.css";
 import "./daybreak.css";
 import "./daybreak-feed.css";
+import "./daybreak-layout.css";
 
-import { SystemStatus } from "@/components/SystemStatus";
 import { AppNav } from "@/components/AppNav";
 import { AppEnhancements } from "@/components/AppEnhancements";
 import { OwnerSessionProvider, PrivateSessionBoundary } from "@/components/OwnerSessionProvider";
@@ -22,8 +23,12 @@ const jetbrainsMono = JetBrains_Mono({
   variable: "--font-mono",
 });
 
+export const viewport: Viewport = { themeColor: "#5836b6" };
+
 export const metadata: Metadata = {
   title: "ThreatLens",
+  icons: { icon: "/app-192.png", apple: "/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "ThreatLens" },
   description:
     "AI-powered Threat Intelligence & Detection Engineering Platform. Search any indicator, technique, actor, or vulnerability.",
   openGraph: {
@@ -41,10 +46,10 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans bg-zinc-950 text-white antialiased`}>
-        <AppearanceProvider><OwnerSessionProvider><SystemStatus />
+        <InstallProvider><AppearanceProvider><OwnerSessionProvider>
         <AppNav />
         <ReadingListProvider><AppEnhancements><PrivateSessionBoundary>{children}</PrivateSessionBoundary></AppEnhancements></ReadingListProvider>
-        </OwnerSessionProvider></AppearanceProvider>
+        </OwnerSessionProvider></AppearanceProvider></InstallProvider>
       </body>
     </html>
   );

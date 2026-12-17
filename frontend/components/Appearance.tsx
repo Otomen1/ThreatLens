@@ -77,3 +77,13 @@ export function AppearancePicker({ settings = false }: { settings?: boolean }) {
         </label>}
       </div>
 }
+
+export function ToneToggle() {
+  const {tone, save} = useContext(ToneContext);
+  return <button type="button" className="day-tone" aria-label="Toggle dark mode"
+    onClick={() => save(tone === "dark" || (tone === "system" && matchMedia("(prefers-color-scheme: dark)").matches) ? "light" : "dark")}>
+    <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <path d="M21 14A9.4 9.4 0 0 1 10 3 9.3 9.3 0 1 0 21 14Z"/>
+    </svg>
+  </button>;
+}

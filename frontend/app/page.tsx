@@ -50,6 +50,7 @@ export default function HomePage() {
       <div className="search-panel w-full max-w-2xl space-y-8">
         {/* Logo + heading */}
         {day ? <div className="day-intro">
+          {!result && !batch.preview && <span className="day-kicker">Personal workspace</span>}
           <h1>{result || batch.preview ? "Check another item" : "What would you like to check?"}</h1>
           <p>Check a link, IP address, domain, file hash or CVE against your sources.</p>
         </div> : <div className="text-center space-y-3">

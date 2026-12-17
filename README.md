@@ -6,6 +6,12 @@ Private operations require your verified Supabase owner UUID. Before deploying
 the security upgrade, configure `THREATLENS_OWNER_USER_ID` and apply the supplied
 migration. See [owner setup, local history, storage and safe backups](docs/PERSONAL_SECURITY.md).
 
+## Install ThreatLens
+
+Use a production build on HTTPS or localhost. Open Settings → ThreatLens app and use **Install ThreatLens** when offered, or use your browser’s install menu. On iPhone or iPad, use Safari → Share → Add to Home Screen. The app starts on Search and uses the existing login and permissions.
+
+The production service worker supplies a static connection error page for failed page navigations. Retry after reconnecting. It does not cache pages, API responses or personal data. Existing browser-local preferences, recovery and feed storage retain their own limits. Installation does not enable background collection or notifications.
+
 ## Personal investigation experience
 
 Search stays the home page, with a compact start panel, retained results during

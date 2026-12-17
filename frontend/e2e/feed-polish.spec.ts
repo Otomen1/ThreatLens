@@ -232,3 +232,28 @@ test("Daybreak reading controls follow the chosen story order", async ({ page })
   await expect(large).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("link", { name: "← Previous" })).toBeVisible();
 });
+
+test("Daybreak keeps feed navigation reachable across desktop and mobile", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("threatlens:appearance:v1", "daybreak"));
+  await fixtures(page);
+  await page.setViewportSize({ width: 1440, height: 750 });
+  await page.goto("/threat-feed");
+  const rail = page.getByRole("navigation", { name: "Primary navigation" });
+  await expect(rail.getByRole("link", { name: "Threat Feed" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "Sign in" })).toHaveCount(1);
+  const lead = page.locator(".story-list article").first();
+  await expect(lead.getByText("Latest story")).toBeVisible();
+  const left = (await lead.boundingBox())!.x;
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect(page.locator(".feed-header-slot header")).toHaveAttribute("data-compact", "true");
+  await expect(page.getByLabel("Threat Feed views")).toBeInViewport();
+  expect((await lead.boundingBox())!.x).toBe(left);
+  await page.setViewportSize({ width: 390, height: 755 });
+  await expect(rail).toBeHidden();
+  const more = page.getByRole("button", { name: "More", exact: true });
+  await more.click();
+  await expect(page.getByRole("dialog", { name: "All destinations" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(more).toBeFocused();
+  await expect(page.getByLabel("Threat Feed views")).toBeInViewport();
+});

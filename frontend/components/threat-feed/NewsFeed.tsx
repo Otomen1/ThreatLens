@@ -148,6 +148,9 @@ export default function NewsFeed({ region }: { region?: FeedRegion }) {
       {!day && home && <FeedStats label="News activity" items={[{ label: "New in 24 hours", value: Object.values(home.summary.regions).reduce((sum, value) => sum + value.recent, 0) }, { label: "Source-reported entities", value: home.summary.new_iocs }, { label: "Last refresh", value: home.summary.last_refreshed_at ? <FeedDate value={home.summary.last_refreshed_at} relative /> : "Not refreshed yet", compact: true }]} />}
       <div className={day && home ? "story-layout" : undefined}>
       <section className="space-y-4" aria-label="News listing">
+        {day && home && !paginated && <div className="day-regions">
+          {NEWS_REGIONS.map(key => <Link key={key} href={newsHref(key, params)}>{NEWS_REGION_DETAILS[key].label} <b>{home.sections[key].total}</b></Link>)}
+        </div>}
         {!day && home && <FeedBrief />}
         <FeedToolbar table="news" region={region} actions={actions} quick={day && <>
           {!paginated && <><h2 className="mr-auto">Latest stories</h2>
@@ -166,7 +169,7 @@ export default function NewsFeed({ region }: { region?: FeedRegion }) {
           <FeedBulkActions key={viewKey} kind="news" items={items} selection={selection} disabled={selectionPaused} />
           {day && home && <CollectionTime value={home.summary.last_refreshed_at} />}
         </div>
-        <NewsTable title={title} items={items} total={total} showRegion={!region} offset={paginated ? (displayedPage - 1) * NEWS_PAGE_SIZE : 0} rowSelection={{ selection, disabled: selectionPaused }} />
+        <NewsTable featured={day && !paginated && !reverse && items.length > 0} title={title} items={items} total={total} showRegion={!region} offset={paginated ? (displayedPage - 1) * NEWS_PAGE_SIZE : 0} rowSelection={{ selection, disabled: selectionPaused }} />
         {limited && <button className="story-more" onClick={() => update("stories", "10")}>Show {ordered.length - 5} more ↓</button>}
       </section>
       {day && home && <NewsSidebar home={home} params={params} categories={categories} hours={hours} />}

@@ -68,37 +68,16 @@
   }
 }
 
-[data-appearance=daybreak] .system-status { position: absolute; inset: auto 4.5% 12px auto; }
 [data-appearance=daybreak] .system-status .bg-zinc-600 { background-color: #766f8a; }
 [data-appearance=daybreak] .route-progress { top: 76px; }
 [data-appearance=daybreak] pre { background-color: light-dark(#f6f4fa, #151320); }
 .day-rules { display: grid; gap: 6px; margin-top: 12px; font-size: 14px; color: var(--soft); }
 .day-rules div { display: flex; justify-content: space-between; }
 .day-rules dd { color: var(--ink); font-weight: 600; }
-.day-nav { position: sticky; top: 0; z-index: 40; background: var(--paper); }
-.day-bar,.day-links,.day-links > a,.day-group > button,.day-logo,.day-account,.day-heading,.day-row,.day-counts,.day-work-links {
-  display: flex; align-items: center; gap: 10px;
-}
-.day-bar { margin: auto; width: min(1192px,91%); height: 76px; justify-content: space-between; }
-.day-logo { font-size: 23px; font-weight: 700; letter-spacing: -1px; }
-.day-links,.day-account { font-size: 14px; font-weight: 600; color: var(--soft); }
-.day-links { gap: 3px; }
-.day-links > a,.day-group > button,.day-work-links a { padding: 10px 16px; border-radius: 30px; }
-.day-group { position: relative; }
-.day-group > button:is([data-active=true],[aria-expanded=true]),.day-links > a:hover,.day-group > button:hover {
-  color: var(--purple); background: var(--wash);
-}
-.day-menu {
-  position: absolute; top: calc(100% + 6px); right: 0; padding: 8px; width: 212px;
-  background: var(--surface); border: 1px solid var(--line); box-shadow: 0 12px 42px #2315441c;
-  border-radius: 17px; max-height: 65dvh; overflow: auto;
-}
-.day-menu :is(a,button) { padding: 11px 13px; display: flex; justify-content: space-between; border-radius: 11px; width: 100%; }
-.day-menu :is(a,button):hover { background: var(--wash); }
-.day-account select { border-radius: 18px; padding-inline: 10px; }
-.day-account { gap: 16px; }
-[data-appearance=daybreak] [data-pinned-header] { top: 76px; }
-[data-appearance=daybreak] .search-page { padding: 24px 0 70px; width: min(1192px,91%); margin: auto; }
+.day-logo,.day-heading,.day-row,.day-counts,.day-work-links { display:flex; align-items:center; gap:10px; }
+.day-logo { font-size:21px; font-weight:730; letter-spacing:-1px; }
+.day-logo svg { color:var(--purple); }
+.day-work-links a { padding:10px 16px; border-radius:30px; }
 .search-page .day-intro h1 { font-size: clamp(34px,3.3vw,48px); letter-spacing: -.048em; line-height: 1.14; font-weight: 600; }
 .day-intro p { margin-top: 10px; color: var(--soft); font-size: 16px; }
 [data-appearance=daybreak] .search-panel {
@@ -213,22 +192,12 @@
   }
 }
 @media(max-width: 1040px) {
-  .day-bar { width: 96%; }
-  .day-links > a,.day-group > button { padding: 10px; }
-  .day-links svg { display: none; }
   .day-start { gap: 20px; }
   [data-appearance=daybreak] .search-panel { background-size: cover; }
 }
 @media(max-width: 850px) {
   .day-start { grid-template-columns: minmax(0,1fr); }
-  .day-bar { width: 93%; flex-wrap: wrap; height: 106px; align-content: center; gap: 8px; }
-  .day-links { order: 3; width: 100%; justify-content: space-between; }
-  .day-logo { font-size: 20px; gap: 6px; }
-  .day-logo svg { width: 29px; }
-  .day-account { gap: 9px; font-size: 13px; }
-  .day-links > a,.day-group > button { padding: 9px; font-size: 13px; }
   .day-group:first-of-type:not(:last-child) .day-menu { right: -40px; }
-  [data-appearance=daybreak] :is([data-pinned-header],.route-progress) { top: 106px; }
   [data-appearance=daybreak] .search-panel { padding: 28px 22px 108px; background-image: url(/daybreak/mobile.webp); background-size: 100% 100%; }
   [data-appearance=daybreak] .search-panel > :not(.day-intro) { max-width: none; }
   [data-appearance=daybreak] .search-options details > div { left: 0; right: auto; }
@@ -237,8 +206,6 @@
   .day-start { gap: 28px; }
 }
 @media(max-width: 600px) {
-  .day-bar { width: calc(100% - 24px); }
-  .day-account select { max-width: 95px; padding-inline: 4px; }
   .day-work-links { gap: 2px; font-size: 13px; }
   .day-work-links a { padding: 9px 8px; }
   .day-heading h2 { font-size: 20px; }
@@ -258,10 +225,8 @@
   [data-appearance=daybreak] .search-entry button svg { display: block; width: 15px; }
 }
 @media(max-width: 360px) {
-  .day-logo svg { display: none; }
-  .day-links > a,.day-group > button { padding: 8px 5px; }
 }
-@media print { .day-nav { display: none; } }
+
 
 /* Keep secondary screens in the same visual hierarchy as the reader. */
 @media screen {

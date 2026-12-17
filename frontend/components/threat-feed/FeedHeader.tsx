@@ -1,9 +1,9 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { FeedSearchBox } from "./FeedWorkflow";
 
-export function FeedHeader({ headerRef }: { headerRef: RefObject<HTMLElement | null> }) {
+export function FeedHeader({ headerRef, children }: { children?: ReactNode; headerRef: RefObject<HTMLElement | null> }) {
   const [compact, setCompact] = useState(false);
   const slot = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -31,6 +31,7 @@ export function FeedHeader({ headerRef }: { headerRef: RefObject<HTMLElement | n
         <h1 className={`${compact ? "text-lg" : "text-3xl"} font-semibold`}>Threat Feed</h1>
         <FeedSearchBox compact={compact} />
       </div>
+      {children && <div className="threat-feed-frame day-tabs">{children}</div>}
     </header>
   </div>;
 }

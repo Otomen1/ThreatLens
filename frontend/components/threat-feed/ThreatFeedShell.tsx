@@ -1,5 +1,6 @@
 "use client";
 
+import { useAppearance } from "@/components/Appearance";
 import { Suspense, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FeedPanels } from "./FeedPanels";
@@ -17,6 +18,7 @@ import { FeedExperience } from "./FeedExperience";
 import { FeedPreviewProvider } from "./FeedPreview";
 
 function FeedTabs({ region }: { region?: FeedRegion }) {
+  const day = useAppearance() === "daybreak";
   const params = useSearchParams();
   const router = useRouter();
   const headerRef = useRef<HTMLElement>(null);
@@ -25,11 +27,12 @@ function FeedTabs({ region }: { region?: FeedRegion }) {
   const canonical = legacyRegion ? newsHref(legacyRegion, params, true) : !region && selected === "news" && !params.has("view") && (params.has("sort") || params.has("page") || params.has("region")) ? newsHref(undefined, params) : null;
   useEffect(() => { if (canonical) router.replace(canonical); }, [canonical, router]);
   if (canonical) return <LoadingRows rows={5} label="Opening News…" />;
+  const tabs = <FeedViewNavigation selected={selected} headerRef={headerRef} />;
   return <FeedExperience><FeedPreviewProvider>
-    <FeedHeader headerRef={headerRef} />
+    <FeedHeader headerRef={headerRef}>{day && tabs}</FeedHeader>
     <div className="threat-feed-frame">
       <div className="mx-auto max-w-6xl px-4">
-        <FeedViewNavigation selected={selected} headerRef={headerRef} />
+        {!day && tabs}
         <FeedStatus manualPoc={selected === "poc"} />
         {selected === "poc" && !params.has("view") && Boolean(params.get("tool") || params.get("kind")) && <div className="mt-4"><FeedFilters poc /></div>}
       </div>

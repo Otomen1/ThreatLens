@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { createClient } from "@/lib/supabase/browser";
 import { useOwnerSession } from "@/components/OwnerSessionProvider";
+import { SystemStatus } from "./SystemStatus";
 import { DaybreakNav } from "./DaybreakNav";
 import { AppearancePicker, useAppearance } from "@/components/Appearance";
 import { getNavigationSummary, type NavigationSummary } from "@/lib/api";
@@ -150,6 +151,7 @@ export function AppNav() {
       workspace={WORKSPACE_LINKS} counts={workspaceCounts} intelligence={INTELLIGENCE_LINKS} />;
   }
   return (
+    <><SystemStatus />
     <nav ref={navRef} className="app-navigation sticky top-0 z-40 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur" aria-label="Primary navigation">
       <div className="app-navigation-bar mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
         <Link href="/" className="mr-2 text-sm font-semibold tracking-tight text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">ThreatLens</Link>
@@ -194,7 +196,7 @@ export function AppNav() {
           </div>
         </div>
       )}
-    </nav>
+    </nav></>
   );
 }
 

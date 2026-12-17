@@ -40,6 +40,19 @@ export function StartPanel() {
   }, [owner, attempt]);
   const data = personal?.owner === owner ? personal.data : null;
   if (day) return <section className="day-start" aria-label="Start here">
+    {owner && data && <div className="day-overview">
+      <div className="day-heading"><h2>Your workspace</h2><Link href="/dashboard">View dashboard →</Link></div>
+      <div className="day-counts">
+        {([
+          ["/workspace", "folder", "Saved checks", data.investigations],
+          ["/cases", "case", "Open cases", data.open_cases],
+          ["/detections", "shield", "Draft rules", data.draft_detections],
+        ] as const).map(([href, icon, label, count]) => <Link key={href} href={href}>
+          <span className="day-icon"><DayIcon name={icon} /></span>
+          <span>{label}<b>{count ?? "—"}</b></span>
+        </Link>)}
+      </div>
+    </div>}
     <div>
       <div className="day-heading"><h2>Recent checks</h2>{owner && <Link href="/workspace">View all →</Link>}</div>
       <div className="day-card">
@@ -54,11 +67,6 @@ export function StartPanel() {
             <span className="day-status">{record.status.replaceAll("_", " ")}</span>
           </Link>)}
           {!data.recent.length && data.availability.workspace && <p>No saved checks yet. Choose Save after a search to keep your result here.</p>}
-          <div className="day-counts">
-            <Link href="/workspace">{data.investigations ?? "—"} {data.investigations === 1 ? "investigation" : "investigations"}</Link>
-            <Link href="/detections">{data.draft_detections ?? "—"} draft {data.draft_detections === 1 ? "rule" : "rules"}</Link>
-            <Link href="/cases">{data.open_cases ?? "—"} open {data.open_cases === 1 ? "case" : "cases"}</Link>
-          </div>
           {Object.entries(data.availability).filter(([, available]) => !available).map(([name]) =>
             <p key={name}>{name} information unavailable. You can still search.</p>)}
           {data.provider_issues.map(issue => <p key={issue.provider} className="text-amber-300">

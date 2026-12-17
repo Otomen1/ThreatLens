@@ -218,11 +218,11 @@ test("Daybreak retains input, real saved work and owner navigation on mobile", a
     await page.setViewportSize({ width, height: 940 });
     await expect.poll(() => page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
     if (process.env.THREATLENS_VISUAL_CHECK) await page.screenshot({ path: "test-results/day-home-" + width + ".png" });
-    await page.getByRole("button", { name: "My work" }).click();
+    if (width < 761) await page.getByRole("button", { name: "More", exact: true }).click();
     await expect(page.getByRole("link", { name: /^Cases/ })).toBeVisible();
     await page.keyboard.press("Escape");
   }
-  await page.getByRole("button", { name: "Tools", exact: true }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByLabel("Default interface").selectOption("classic");
   await expect(picker).toHaveValue("classic");

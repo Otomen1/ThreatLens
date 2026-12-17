@@ -14,17 +14,18 @@ import { PreviewButton } from "./FeedPreview";
 import { FeedRowCheckbox, type FeedRowSelection } from "./FeedBulkActions";
 import { FeedBadge, FeedSeverityBadge } from "./FeedBadge";
 
-export function NewsTable({ title, items, total, offset = 0, rowSelection, showRegion = true }: { title: string; items: FeedItem[]; total: number; offset?: number; rowSelection?: FeedRowSelection; showRegion?: boolean }) {
+export function NewsTable({ title, items, total, offset = 0, rowSelection, showRegion = true, featured = false }: { featured?: boolean; title: string; items: FeedItem[]; total: number; offset?: number; rowSelection?: FeedRowSelection; showRegion?: boolean }) {
   const { display, reading } = useFeedDisplay();
   const show = (key: string) => !display.hidden.news?.includes(key);
   const {remember} = useReadingList();
   const day = useAppearance() === "daybreak";
   const bookmark = useRowBookmarks("news", day);
-  if (day) return <section className="story-list" role="table" aria-label={title}>
+  if (day) return <section className="story-list" data-featured={featured} role="table" aria-label={title}>
     {!items.length && <p className="p-6 text-sm">No matching reports yet.</p>}
-    {items.map(item => <article key={item.id} role="row" data-density={display.density}>
+    {items.map((item, index) => <article key={item.id} role="row" data-density={display.density}>
       <div role="cell"><TopicArt item={item} /></div>
       <div role="cell" className="min-w-0 flex-1">
+        {featured && index === 0 && <span className="day-kicker">Latest story</span>}
         <div className="story-meta">
           {show("category") && <span className="story-topic" data-topic={item.topic}>{item.topic.replaceAll("_", " ")}</span>}
           {show("source") && <span>{item.source_name}</span>}
