@@ -1,5 +1,6 @@
 "use client";
 
+import { ReaderControls } from "@/components/threat-feed/Reader";
 import { TopicArt } from "@/components/threat-feed/TopicArt";
 import { useAppearance } from "@/components/Appearance";
 import Link from "next/link";
@@ -23,12 +24,14 @@ export default function ThreatFeedDetailPage() {
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
+    setError(""); setItem(null);
     void getFeedItem(id).then((value) => { if (active) { setItem(value); markViewed(value.id); } }).catch(() => { if (active) setError("This feed item is unavailable."); });
     return () => { active = false; };
   }, [id]);
   return <main className="feed-detail min-h-screen">
     <Link href="/threat-feed" className="inline-block text-sm text-sky-300 hover:underline">← Back to Threat Feed</Link>
     {error ? <p role="alert" className="feed-notice feed-notice-warning mt-6">{error}</p> : !item ? <LoadingRows rows={4} label="Loading report…" /> : <>
+      {day && <ReaderControls id={id} />}
       <header className="feed-detail-header mt-6">
         {day && <TopicArt item={item} />}
         <div className="mb-3 flex flex-wrap gap-2"><FeedBadge>{item.topic.replaceAll("_", " ")}</FeedBadge><FeedSeverityBadge severity={item.severity ?? null} /></div>

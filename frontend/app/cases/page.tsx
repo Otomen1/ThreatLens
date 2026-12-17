@@ -1,4 +1,5 @@
 "use client";
+import { WorkPreview } from "@/components/experience/WorkPreview";
 import { WorkHeader } from "@/components/experience/WorkHeader";
 import { FilterSummary } from "@/components/ui/FilterSummary";
 import { useListFilters } from "@/hooks/useListFilters";
@@ -199,7 +200,8 @@ export default function CasesPage() {
 
         {state.kind === "ready" && state.items.length === 0 && (
           <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-8 text-center text-sm text-zinc-500">
-            No cases yet. Create one above.
+            <span className="day-empty" aria-hidden>＋</span>
+            No cases yet. Create one above to group notes and saved investigations.
           </div>
         )}
 
@@ -337,6 +339,7 @@ function CaseRow({ item }: { item: Case }) {
           )}
         </div>
       </Link>
+      <WorkPreview kind="case" item={item} />
     </li>
   );
 }

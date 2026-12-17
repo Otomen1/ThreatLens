@@ -93,8 +93,51 @@ test("Daybreak links an existing investigation only after explicit confirmation"
   });
   await page.goto("/cases/" + id);
   await page.getByRole("button", { name: "Choose a saved investigation" }).click();
+  const search = page.getByLabel("Search saved investigations");
+  await search.fill("missing");
+  await expect(page.getByLabel("Saved investigation to link")).toContainText("No matching");
+  await search.fill("domain");
   await page.getByLabel("Saved investigation to link").selectOption(saved.id);
   expect(writes).toEqual([]);
   await page.getByRole("button", { name: "Link", exact: true }).click();
   await expect.poll(() => writes).toEqual([{ workspace_id: saved.id }]);
+});
+
+test("Daybreak preview closes with Escape and keeps the list", async ({ page }) => {
+  await signIn(page);
+  await page.addInitScript(() => localStorage.setItem("threatlens:appearance:v1", "daybreak"));
+  const saved = { id, title: "Domain example", investigation_type: "domain", summary: "From saved evidence", updated_at: now,
+    tags: [], status: "open", severity: null };
+  await page.route("**/api/v1/workspace*", route => route.fulfill({json:{investigations:[saved],total:1}}));
+  await page.goto("/workspace");
+  const preview = page.getByRole("button", {name:"Preview Domain example"});
+  await preview.click();
+  await expect(page.getByRole("dialog")).toContainText("From saved evidence");
+  await page.keyboard.press("Escape");
+  await expect(preview).toBeFocused();
+  await expect(page).toHaveURL(/workspace/);
+});
+
+test("Dashboard can show fresh usage while health is pending and retain it on failure", async ({page}) => {
+  await signIn(page);
+  let release!: () => void;
+  const waiting = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/v1/system/health*", async route => {
+    await waiting;
+    await route.fulfill({ json: { services: [], timestamp: now, status: "healthy" } });
+  });
+  let fail = false;
+  await page.route("**/api/v1/system/usage*", route => fail ? route.fulfill({ status: 503, json: {} }) :
+    route.fulfill({ json: { investigations: {executed: 42}, detection_engineering: {generated_total: 1, by_language:{}} } }));
+  await page.route("**/api/v1/system/config*", route => route.fulfill({ json: {threat_intelligence:[]} }));
+  await page.goto("/dashboard");
+  const summary = page.getByLabel("Operational summary");
+  try { await expect(summary).toContainText("42"); } finally { release(); }
+  fail = true;
+  await page.getByRole("button", {name:"Refresh", exact:true}).click();
+  await expect(page.getByRole("alert").filter({hasText:"API consumption"})).toContainText("Showing the previous data");
+  await expect(summary).toContainText("42");
+  await page.getByRole("button",{name:/^Summary/}).click();
+  await page.reload();
+  await expect(page.getByRole("button",{name:/^Summary/})).toHaveAttribute("aria-expanded","false");
 });

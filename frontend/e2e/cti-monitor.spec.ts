@@ -73,7 +73,9 @@ for (const appearance of ["classic", "daybreak"]) test(appearance + " monitor is
   await expect(page).toHaveURL(/view=bookmarks/); await expect(page.getByText("1 matching reports", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "All Intelligence", exact: true }).click();
   await page.getByLabel("Search saved CTI reports").fill("CVE-2026-1234"); await page.getByRole("button", { name: "Search", exact: true }).click();
-  await expect(page).toHaveURL(/q=CVE-2026-1234/); await page.getByLabel("Priority", { exact: true }).selectOption("high");
+  await expect(page).toHaveURL(/q=CVE-2026-1234/);
+  if (appearance === "daybreak") await page.locator(".cti-filter-panel > summary").click();
+  await page.getByLabel("Priority", { exact: true }).selectOption("high");
   await expect(page).toHaveURL(/priority=high/); await page.reload();
   await expect(page.getByLabel("Search saved CTI reports")).toHaveValue("CVE-2026-1234");
   await page.getByRole("link", { name: "View details", exact: true }).click();

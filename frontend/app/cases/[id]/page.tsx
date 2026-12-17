@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingRows } from "@/components/ui/Skeleton";
 import { useAppearance } from "@/components/Appearance";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -78,9 +79,7 @@ export default function CaseDetailPage() {
         </Link>
 
         {state.kind === "loading" && (
-          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-8 text-center text-sm text-zinc-500">
-            Loading case…
-          </div>
+          <LoadingRows rows={3} label="Loading case…" />
         )}
 
         {state.kind === "error" && (
@@ -276,7 +275,8 @@ function LinkedInvestigations({
 }) {
   const day = useAppearance() === "daybreak";
   const [choose, setChoose] = useState(false);
-  const [choices, setChoices] = useState<{id: string; title: string; updated_at: string}[] | null>(null);
+  const [filter, setFilter] = useState("");
+  const [choices, setChoices] = useState<Awaited<ReturnType<typeof listInvestigations>>["investigations"] | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!choose || !day) return;
@@ -289,6 +289,8 @@ function LinkedInvestigations({
     return () => request.abort();
   }, [choose, day]);
   const available = choices?.filter(item => !record.linked_workspace_ids.includes(item.id));
+  const matches = available?.filter(item => [item.title, item.summary, item.id, ...(item.tags ?? [])]
+    .some(text => text?.toLowerCase().includes(filter.trim().toLowerCase())));
   const [newId, setNewId] = useState("");
   const [linking, setLinking] = useState(false);
 
@@ -343,17 +345,20 @@ function LinkedInvestigations({
       )}
 
       {day && <button type="button" className="text-sm text-sky-400" disabled={linking}
-        onClick={() => { setChoose(!choose); setNewId(""); setFailed(false); setChoices(null); }}>
+        onClick={() => { setChoose(!choose); setFilter(""); setNewId(""); setFailed(false); setChoices(null); }}>
         {choose ? "Enter an ID instead" : "Choose a saved investigation"}
       </button>}
+      {day && choose && !!available?.length && <input type="search" className="w-full rounded-lg border px-3 py-2 text-sm"
+        aria-label="Search saved investigations" placeholder="Search title, summary, tag or ID"
+        value={filter} disabled={linking} onChange={event => { setFilter(event.target.value); setNewId(""); }} />}
       <div className="flex items-center gap-2 pt-2 border-t border-zinc-800">
         {day && choose ? !available?.length ? (
           <p className="flex-1 text-sm" role="status">{failed ? "Could not load saved investigations. You can still enter an ID." : available ? "No other saved investigations to link." : "Loading investigations…"}</p>
         ) : (
           <select className="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm" aria-label="Saved investigation to link"
             value={newId} disabled={linking} onChange={event => setNewId(event.target.value)}>
-            <option value="">Select an investigation</option>
-            {available.map(item => <option key={item.id} value={item.id}>{item.title} · {new Date(item.updated_at).toLocaleDateString()} · {item.id.slice(0, 8)}</option>)}
+            <option value="">{matches?.length ? "Select an investigation" : "No matching investigations"}</option>
+            {matches?.map(item => <option key={item.id} value={item.id}>{item.title} · {new Date(item.updated_at).toLocaleDateString()} · {item.id.slice(0, 8)}</option>)}
           </select>
         ) : <input
           type="text"

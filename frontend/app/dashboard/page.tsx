@@ -23,43 +23,47 @@ import { LoadingRows } from "@/components/ui/Skeleton";
 // "no faster than 30-60s" floor.
 const AUTO_REFRESH_MS = 60_000;
 
-type State =
-  | { kind: "loading" }
-  | { kind: "error"; message: string }
-  | {
-      kind: "ready";
-      health: SystemHealthResponse;
-      usage: UsageResponse;
-      config: ConfigStatusResponse;
-      fetchedAt: string;
-    };
+type Section = "health" | "usage" | "config";
+type DashboardData = {health: SystemHealthResponse; usage: UsageResponse; config: ConfigStatusResponse};
+const requests = {health: systemHealth, usage: systemUsage, config: systemConfig};
+const labels = {health: "Service health", usage: "API consumption", config: "Configuration"};
+const sections = Object.keys(requests) as Section[];
 
 export default function DashboardPage() {
-  const [state, setState] = useState<State>({ kind: "loading" });
+  const [state, setState] = useState<Partial<DashboardData>>({});
+  const [pending, setPending] = useState<Section[]>(sections);
+  const [errors, setErrors] = useState<Section[]>([]);
+  const [updated, setUpdated] = useState("");
   const [activeTab, setActiveTab] = useState("health");
-  const abortRef = useRef<AbortController | null>(null);
-
-  const load = useCallback(async () => {
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-    try {
-      const [health, usage, config] = await Promise.all([
-        systemHealth(controller.signal),
-        systemUsage(controller.signal),
-        systemConfig(controller.signal),
-      ]);
-      setState({ kind: "ready", health, usage, config, fetchedAt: new Date().toISOString() });
-    } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") return;
-      setState({
-        kind: "error",
-        message: err instanceof Error ? err.message : "Could not reach the service.",
+  const controllers = useRef<Partial<Record<Section, AbortController>>>({});
+  const load = useCallback((targets = sections) => {
+    for (const key of targets) {
+      if (controllers.current[key]) continue;
+      const controller = new AbortController();
+      controllers.current[key] = controller;
+      setPending(old => old.includes(key) ? old : [...old, key]);
+      void requests[key](controller.signal).then(value => {
+        if (controller.signal.aborted) return;
+        setState(old => ({...old, [key]: value}));
+        setErrors(old => old.filter(name => name !== key));
+        setUpdated(new Date().toISOString());
+      }).catch(() => {
+        if (!controller.signal.aborted) setErrors(old => old.includes(key) ? old : [...old, key]);
+      }).finally(() => {
+        if (controller.signal.aborted) return;
+        delete controllers.current[key];
+        setPending(old => old.filter(name => name !== key));
       });
     }
   }, []);
 
+  function placeholder(key: Section) {
+    return pending.includes(key) ? <LoadingRows rows={1} label={"Loading " + labels[key]} /> :
+      <p className="text-sm text-zinc-400">{labels[key]} unavailable</p>;
+  }
+
   useEffect(() => {
+    const active = controllers.current;
     load();
     const interval = setInterval(load, AUTO_REFRESH_MS);
     const refreshWhenVisible = () => {
@@ -71,7 +75,7 @@ export default function DashboardPage() {
       clearInterval(interval);
       window.removeEventListener("focus", refreshWhenVisible);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
-      abortRef.current?.abort();
+      for (const key of sections) { active[key]?.abort(); delete active[key]; }
     };
   }, [load]);
 
@@ -94,45 +98,42 @@ export default function DashboardPage() {
             </p>
           </div>
           <div className="flex items-center gap-3">
-            {state.kind === "ready" && (
+            {updated && (
               <span className="text-xs text-zinc-600">
-                Updated {formatTimestamp(state.fetchedAt)}
+                Latest update {formatTimestamp(updated)}
               </span>
             )}
             <button
-              onClick={load}
+              onClick={() => load()} disabled={pending.length > 0}
               className="text-xs font-medium text-zinc-300 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-xl px-4 py-2 transition-colors"
             >
-              Refresh
+              {pending.length ? "Updating…" : "Refresh"}
             </button>
           </div>
         </header>
 
-        {state.kind === "loading" && <LoadingRows rows={4} label="Loading operational status" />}
-
-        {state.kind === "error" && (
-          <div
-            role="alert"
-            className="bg-red-500/10 border border-red-500/30 text-red-300 text-sm rounded-xl px-4 py-3"
-          >
-            {state.message}
-          </div>
-        )}
-
-        {state.kind === "ready" && (
-          <>
+        {errors.map(key => <div key={key} role="alert" className="rounded-xl border border-amber-500/30 p-3 text-sm text-amber-300">
+          {labels[key]} could not update. {state[key] && "Showing the previous data."}
+          <button className="ml-3 underline" disabled={pending.includes(key)} onClick={() => load([key])}>Retry {labels[key]}</button>
+        </div>)}
+        <DashboardGroup name="Summary">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Operational summary">
-            <Kpi label="Investigations" value={state.usage.investigations.executed} detail={`${state.usage.investigations.avg_duration_ms ?? "—"} ms avg`} />
+            {state.usage ? <><Kpi label="Investigations" value={state.usage.investigations.executed} detail={`${state.usage.investigations.avg_duration_ms ?? "—"} ms avg`} />
             <Kpi label="Avg findings" value={state.usage.investigations.avg_findings ?? "—"} detail={`${state.usage.investigations.avg_confidence ?? "—"} confidence`} />
             <Kpi label="Detection rules" value={state.usage.detection_engineering.generated_total} detail={`${state.usage.detection_engineering.avg_generation_ms ?? "—"} ms avg`} />
-            <Kpi label="Configured sources" value={state.config.threat_intelligence.filter((item) => item.configured).length} detail={`${state.config.threat_intelligence.length} total providers`} />
+            </> : <div className="col-span-2 lg:col-span-3">{placeholder("usage")}</div>}
+            {state.config ? <Kpi label="Configured sources" value={state.config.threat_intelligence.filter((item) => item.configured).length} detail={`${state.config.threat_intelligence.length} total providers`} /> : placeholder("config")}
           </div>
+        </DashboardGroup>
+        <DashboardGroup name="Overview">
           <div className="grid gap-3 lg:grid-cols-3">
-            <ServiceOverview services={state.health.services} />
-            <DetectionOverview data={state.usage.detection_engineering} />
+            {state.health ? <ServiceOverview services={state.health.services} /> : placeholder("health")}
+            {state.usage ? <DetectionOverview data={state.usage.detection_engineering} /> : placeholder("usage")}
             <QuickLinks />
           </div>
+        </DashboardGroup>
           {(() => {
+            if (!state.health) return null;
             const warnings = state.health.services.filter((service) => service.status === "degraded" || service.status === "offline");
             return warnings.length > 0 ? <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-xs text-amber-300/90" role="status"><span className="font-semibold">Attention needed:</span> {warnings.map((warning) => `${warning.display_name} (${warning.status})`).join(" · ")}</div> : null;
           })()}
@@ -144,22 +145,20 @@ export default function DashboardPage() {
               {
                 key: "health",
                 label: "System Health",
-                content: <SystemHealthTab data={state.health} />,
+                content: state.health ? <SystemHealthTab data={state.health} /> : placeholder("health"),
               },
               {
                 key: "usage",
                 label: "API Consumption",
-                content: <ApiConsumptionTab data={state.usage} />,
+                content: state.usage ? <ApiConsumptionTab data={state.usage} /> : placeholder("usage"),
               },
               {
                 key: "config",
                 label: "Configuration",
-                content: <ConfigurationTab data={state.config} providers={state.usage.threat_intelligence} />,
+                content: state.config ? <ConfigurationTab data={state.config} providers={state.usage?.threat_intelligence} /> : placeholder("config"),
               },
             ]}
           />
-          </>
-        )}
       </div>
     </main>
   );
@@ -180,4 +179,19 @@ function DetectionOverview({ data }: { data: UsageResponse["detection_engineerin
 
 function QuickLinks() {
   return <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-4"><h2 className="text-sm font-semibold text-zinc-200">Quick access</h2><div className="mt-3 grid gap-2"><Link href="/workspace" className="rounded-lg border border-zinc-800 bg-zinc-950/40 px-3 py-2 text-xs text-zinc-400 hover:border-zinc-700 hover:text-zinc-200">Investigation Workspace <span className="float-right">→</span></Link><Link href="/detections" className="rounded-lg border border-zinc-800 bg-zinc-950/40 px-3 py-2 text-xs text-zinc-400 hover:border-zinc-700 hover:text-zinc-200">Detection Workspace <span className="float-right">→</span></Link></div></section>;
+}
+
+function DashboardGroup({name, children}: {name: string; children: React.ReactNode}) {
+  const key = "threatlens:dashboard:v1:" + name;
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    try { setOpen(localStorage.getItem(key) !== "collapsed"); } catch { /* Optional preference */ }
+  }, [key]);
+  return <section>
+    <button type="button" className="mb-2 text-sm font-semibold" aria-expanded={open} onClick={() => {
+      setOpen(!open);
+      try { localStorage.setItem(key, open ? "collapsed" : "open"); } catch { /* Session only */ }
+    }}>{name} <span aria-hidden>{open ? "−" : "+"}</span></button>
+    {open && children}
+  </section>;
 }

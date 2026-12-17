@@ -1,3 +1,4 @@
+import { ReadingListProvider } from "@/components/threat-feed/Reader";
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
@@ -42,7 +43,7 @@ export default function RootLayout({
       <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans bg-zinc-950 text-white antialiased`}>
         <AppearanceProvider><OwnerSessionProvider><SystemStatus />
         <AppNav />
-        <AppEnhancements><PrivateSessionBoundary>{children}</PrivateSessionBoundary></AppEnhancements>
+        <ReadingListProvider><AppEnhancements><PrivateSessionBoundary>{children}</PrivateSessionBoundary></AppEnhancements></ReadingListProvider>
         </OwnerSessionProvider></AppearanceProvider>
       </body>
     </html>

@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingRows } from "@/components/ui/Skeleton";
 import Link from "next/link";
 import { ResultOverview } from "@/components/experience/ResultOverview";
 import { DataLocation } from "@/components/ui/DataLocation";
@@ -103,9 +104,7 @@ export default function WorkspaceDetailPage() {
         </Link>
 
         {state.kind === "loading" && (
-          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-8 text-center text-sm text-zinc-500">
-            Loading investigation…
-          </div>
+          <LoadingRows rows={3} label="Loading investigation…" />
         )}
 
         {state.kind === "error" && (

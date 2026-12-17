@@ -215,3 +215,20 @@ test("Daybreak mobile IOC reports put results before secondary filters", async (
   await expect(vendor).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("Daybreak reading controls follow the chosen story order", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("threatlens:appearance:v1", "daybreak"));
+  await fixtures(page);
+  await page.route("**/api/v1/threat-feed/items/news-*", route =>
+    route.fulfill({ json: { ...article, id: route.request().url().split("/").pop() } }));
+  await page.goto("/threat-feed");
+  const titles = page.locator(".story-title");
+  const second = await titles.nth(1).getAttribute("href");
+  await titles.first().click();
+  const large = page.getByRole("button", { name: "Larger text" });
+  await large.click();
+  await page.getByRole("link", { name: "Next →" }).click();
+  await expect(page).toHaveURL(second!);
+  await expect(large).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("link", { name: "← Previous" })).toBeVisible();
+});

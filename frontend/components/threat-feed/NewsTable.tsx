@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadingList } from "./Reader";
 import { useAppearance } from "@/components/Appearance";
 import { TopicArt } from "./TopicArt";
 import { useRowBookmarks } from "./DaybreakFeed";
@@ -16,6 +17,7 @@ import { FeedBadge, FeedSeverityBadge } from "./FeedBadge";
 export function NewsTable({ title, items, total, offset = 0, rowSelection, showRegion = true }: { title: string; items: FeedItem[]; total: number; offset?: number; rowSelection?: FeedRowSelection; showRegion?: boolean }) {
   const { display, reading } = useFeedDisplay();
   const show = (key: string) => !display.hidden.news?.includes(key);
+  const {remember} = useReadingList();
   const day = useAppearance() === "daybreak";
   const bookmark = useRowBookmarks("news", day);
   if (day) return <section className="story-list" role="table" aria-label={title}>
@@ -30,7 +32,7 @@ export function NewsTable({ title, items, total, offset = 0, rowSelection, showR
           {showRegion && <span>{NEWS_REGION_DETAILS[item.region].label}</span>}
           {show("severity") && item.severity && <FeedSeverityBadge severity={item.severity} />}
         </div>
-        <Link className="story-title" data-read={reading.has("news:" + item.id)} href={"/threat-feed/" + encodeURIComponent(item.id)}>
+        <Link onNavigate={() => remember(items.map(story => story.id))} className="story-title" data-read={reading.has("news:" + item.id)} href={"/threat-feed/" + encodeURIComponent(item.id)}>
           <ReadDot kind="news" id={item.id} />{item.title}
         </Link>
         <TargetingBadge evidence={item.targeting_evidence} />

@@ -227,3 +227,20 @@ test("Daybreak retains input, real saved work and owner navigation on mobile", a
   await page.getByLabel("Default interface").selectOption("classic");
   await expect(picker).toHaveValue("classic");
 });
+
+test("Daybreak mode follows the system and remembers an explicit override", async ({page}) => {
+  await signIn(page);
+  await page.addInitScript(() => localStorage.setItem("threatlens:appearance:v1", "daybreak"));
+  await page.goto("/settings");
+  await page.emulateMedia({colorScheme:"dark"});
+  const tone = page.getByLabel("Daybreak mode");
+  await tone.selectOption("system");
+  const surface = page.locator(".appearance-shell");
+  const dark = await surface.evaluate(element => getComputedStyle(element).backgroundColor);
+  await page.emulateMedia({colorScheme:"light"});
+  await expect.poll(() => surface.evaluate(element => getComputedStyle(element).backgroundColor)).not.toBe(dark);
+  await tone.selectOption("dark");
+  await page.reload();
+  await expect(tone).toHaveValue("dark");
+  await expect(surface).toHaveCSS("background-color",dark);
+});

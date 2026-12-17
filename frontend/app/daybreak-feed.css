@@ -22,8 +22,8 @@
   & .day-toolbar [aria-label="Vulnerability categories"] { margin-right: auto; gap: 3px; }
   & [aria-label="Vulnerability categories"] button { background: none; border: none; padding-inline: 12px; border-radius: 24px; }
   & [aria-label="Vulnerability categories"] button[aria-pressed=true] { color: var(--purple) !important; background: var(--wash) !important; }
-  & .vulnerability-page .feed-table { background: white; }
-  & .vulnerability-page thead { background: #f4f2f8; }
+  & .vulnerability-page .feed-table { background: var(--surface); }
+  & .vulnerability-page thead { background: light-dark(#f4f2f8, #312d42); }
   & .vulnerability-page th { font-weight: 600; font-size: 13px; }
   & .vulnerability-page :is(th,td) { padding-inline: 12px; }
   & .vulnerability-page td { font-size: 14px; }
@@ -32,7 +32,7 @@
   & .vulnerability-page .feed-badge { border: 0; border-radius: 7px; font-size: 12px; font-weight: 600; padding: 4px 8px; text-transform: capitalize; }
   & .story-actions .feed-preview-button { border: 0; background: transparent; }
   & .story-actions button:hover { background: var(--wash); color: var(--purple); }
-  & .news-sidebar [id^="news-category-"] { padding: 6px 10px; background: #f5f3f8; border: 0; border-radius: 8px; font-size: 13px; }
+  & .news-sidebar [id^="news-category-"] { padding: 6px 10px; background: light-dark(#f5f3f8, #312e44); border: 0; border-radius: 8px; font-size: 13px; }
   & .news-sidebar [id^="news-category-"] span { display: none; }
   & .news-sidebar .feed-brief { overflow-wrap: anywhere; }
   & .news-sidebar > section h2 { font-size: 18px; }
@@ -44,7 +44,7 @@
 .day-toolbar,.story-selection,.story-meta { flex-wrap: wrap; }
 .day-toolbar { position: relative; }
 .day-filters > div,.day-refresh > div {
-  background: white; padding: 18px; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--surface); padding: 18px; border: 1px solid var(--line); border-radius: 16px;
   box-shadow: 0 8px 25px #4936810a;
 }
 .day-filters[open],.day-refresh[open] { flex: 1 0 100%; order: 1; }
@@ -54,14 +54,14 @@
 .story-selection { justify-content: space-between; }
 .collection-time { font-size: 13px; color: var(--soft); }
 .story-list,.news-sidebar > section,.day-metrics {
-  border-radius: 20px; background: white; border: 1px solid var(--line);
+  border-radius: 20px; background: var(--surface); border: 1px solid var(--line);
 }
 .story-list { padding: 0 18px; }
 .story-list article { display: flex; align-items: center; gap: 14px; padding: 16px 0; }
 .story-list article[data-density=comfortable] { padding-block: 24px; }
 .story-list article + article { border-top: 1px solid var(--line); }
 .story-meta { color: var(--soft); gap: 5px 10px; font-size: 12px; }
-.story-topic { text-transform: capitalize; color: #53349c; font-weight: 600; background: var(--wash); padding: 3px 8px; border-radius: 7px; }
+.story-topic { text-transform: capitalize; color: light-dark(#53349c, #d1bdff); font-weight: 600; background: var(--wash); padding: 3px 8px; border-radius: 7px; }
 .story-topic:is([data-topic=malware],[data-topic=scam]) { background: #dff4ed; color: #146451; }
 .story-topic:is([data-topic=ransomware],[data-topic=active_exploitation]) { background: #ffe6ec; color: #a22448; }
 .story-topic:is([data-topic=breach],[data-topic=vulnerability]) { background: #e5efff; color: #315994; }
@@ -74,7 +74,7 @@
 .news-sidebar { min-width: 0; display: grid; gap: 16px; }
 .news-sidebar > section { min-width: 0; padding: 20px; }
 .news-sidebar .story-activity {
-  background: #efeaff url(/daybreak/ridge.webp) center bottom / 100% 88px no-repeat; padding-bottom: 96px;
+  background: light-dark(#efeaff, #2b2445) url(/daybreak/ridge.webp) center bottom / 100% 88px no-repeat; padding-bottom: 96px;
   border: none; color: var(--soft); font-size: 13px;
 }
 .story-activity h2 { color: var(--ink); margin-bottom: 12px; }
@@ -139,7 +139,7 @@
     & .day-toolbar [aria-label="Vulnerability categories"] button { padding-inline: 8px; }
     & .day-metrics { padding-block: 10px; }
     & .feed-stats[aria-label="IOC report activity"] {
-      gap: 0; background: white; border-radius: 16px; border: 1px solid var(--line); padding: 4px;
+      gap: 0; background: var(--surface); border-radius: 16px; border: 1px solid var(--line); padding: 4px;
     }
     & .feed-stats[aria-label="IOC report activity"] .feed-stat {
       display: flex; flex-direction: row; align-items: center; justify-content: space-between; padding: 6px 9px;

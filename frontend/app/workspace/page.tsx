@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingRows } from "@/components/ui/Skeleton";
+import { WorkPreview } from "@/components/experience/WorkPreview";
 import { WorkHeader } from "@/components/experience/WorkHeader";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -171,6 +173,7 @@ export default function WorkspacePage() {
 
         {state.kind === "ready" && state.items.length === 0 && (
           <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-8 text-center text-sm text-zinc-500">
+            {!hasFilters && <div className="day-empty"><span aria-hidden>⌕</span><Link href="/">Start a new check →</Link></div>}
             {hasFilters ? "No investigations match these filters." : "No saved investigations yet. Run a search and use “Save to Workspace”."}
           </div>
         )}
@@ -192,7 +195,7 @@ export default function WorkspacePage() {
 }
 
 function LoadingState() {
-  return <div className="space-y-2" aria-label="Loading saved investigations"><div className="h-16 animate-pulse rounded-2xl border border-zinc-800 bg-zinc-900" /><div className="h-16 animate-pulse rounded-2xl border border-zinc-800 bg-zinc-900" /><div className="h-16 animate-pulse rounded-2xl border border-zinc-800 bg-zinc-900" /></div>;
+  return <LoadingRows label="Loading saved investigations" />;
 }
 
 function WorkspaceSummary({ items }: { items: WorkspaceListItem[] }) {
@@ -247,6 +250,7 @@ function InvestigationRow({
           )}
         </div>
       </Link>
+      <WorkPreview kind="investigation" item={item} />
       <button
         onClick={onDelete}
         aria-label={`Delete ${item.title}`}

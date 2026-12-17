@@ -6,6 +6,7 @@
 // distinct from the interactive workspace page, with no editing and no
 // AI-generated content.
 
+import { LoadingRows } from "@/components/ui/Skeleton";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -67,9 +68,7 @@ export default function InvestigationReportPage() {
         </Link>
 
         {state.kind === "loading" && (
-          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-8 text-center text-sm text-zinc-500">
-            Loading report…
-          </div>
+          <LoadingRows rows={3} label="Loading report…" />
         )}
 
         {state.kind === "error" && (
