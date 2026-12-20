@@ -176,6 +176,13 @@ handling. Only bounded RSS metadata is collected; original Fortinet article link
 are preferred over tracking links. Feed viewing never triggers source collection
 or investigations. No new credentials, service or database migration is required.
 
+News also includes Huntress, Microsoft Threat Intelligence, Google Threat
+Intelligence / Mandiant, Check Point Research, Kaspersky Securelist and SingCERT
+Alerts. Singapore's advisories and alerts have separate source filters. Select
+a publisher and use the star to pin it to the top of the dropdown in this browser.
+Related intelligence counts news publishers represented in the exact links shown.
+These links alone do not establish independent corroboration or a shared campaign.
+
 Homepage reads reuse the bounded combined endpoint with ten candidates per
 region (at most thirty payloads) before selecting the latest ten. Regional pages
 use one paginated items request, not a homepage-plus-list waterfall. Regional
@@ -200,7 +207,8 @@ preserving IDs and first-collection timestamps. Retention then uses corrected da
 
 News collection runs at concurrency four. Blocking database persistence runs in a
 worker thread, separately from the source HTTP event loop. Downloads have a
-25-second overall deadline and are stopped while streaming if they exceed 2 MB.
+25-second overall deadline and a 2 MB streaming limit by default. The two cumulative
+CISA feeds have separate limits of 5 MB for advisories and 3 MB for KEV.
 Failures retain existing reports and distinguish HTTP rejection, timeout, malformed
 metadata, and database storage failures. Publisher availability is not guaranteed;
 there are no automatic retries or browser/anti-bot impersonation.
@@ -223,7 +231,9 @@ Both tabs keep separate compact browser caches and reading state. Vulnerability 
 ### IOC Reports
 
 `/threat-feed?tab=iocs` provides public report and indicator views. Collection uses only the
-allowlisted Cisco Talos, Unit 42, and ESET official IOC repositories. A SophosLabs CSV adapter
+official IOC repositories from Cisco Talos, Unit 42, ESET,
+[Volexity](https://github.com/volexity/threat-intel) and
+[Zscaler ThreatLabz](https://github.com/ThreatLabz/iocs). A SophosLabs CSV adapter
 is present but importing is disabled pending verification of redistribution terms. Its source
 link and license-pending status remain visible. No API key or paid service is introduced.
 
@@ -235,6 +245,12 @@ activity, not a historical catalogue. Only one queued commit per source is proce
 backlogs resume on later refreshes. Partial, unavailable, timed-out, rate-limited, storage-limited,
 and license-pending states are shown in the tab and Settings. Unsupported commit/file formats
 can require an adapter update; they never imply that the vendor has no indicators.
+
+Volexity imports typed values from year/report/iocs.csv for IP addresses, hostnames,
+URLs and SHA-256 file hashes. ThreatLabz imports explicit IOCs.txt lists and
+ip_addresses_*.txt lists in report folders. Other files, including JA4 fingerprint
+lists, are excluded for these vendors. JSON and CSV exports include the vendor
+license notices. A successful check can find no reports in the retained window.
 
 Supported sources include exact simple Talos STIX indicator patterns, explicit Unit 42 IOC
 sections, ESET hash lists/IOC Markdown tables, and supported typed CSV/JSON fields. Complex STIX

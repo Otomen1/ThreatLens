@@ -96,6 +96,10 @@ def supported_path(vendor: Vendor, path: str) -> bool:
     lower = path.lower()
     if any(token in lower for token in ("password", "credential", "username", "license")):
         return False
+    if vendor == "volexity":
+        return bool(re.fullmatch(r"\d{4}/[^/]+/iocs\.csv", lower))
+    if vendor == "threatlabz":
+        return bool(re.fullmatch(r"(?:[^/]+/)+(?:iocs|ip_addresses_[a-z0-9_-]+)\.txt", lower))
     if lower.endswith((".txt", ".csv", ".json", ".md5", ".sha1", ".sha256")):
         return True
     return lower.endswith(".md") and (vendor == "eset" or "ioc" in lower or "indicator" in lower)
@@ -111,7 +115,17 @@ def parse_file(
         raise ValueError("Binary content")
     candidates: list[tuple[str, str]] = []
     warnings: list[str] = []
-    if path.lower().endswith(".csv"):
+    if vendor == "volexity":
+        volexity_rows = csv.DictReader(io.StringIO(text))
+        if not {"value", "entity_type"}.issubset(volexity_rows.fieldnames or []):
+            raise ValueError("Unsupported Volexity CSV columns")
+        fields = {"file": "sha256", "hostname": "domain", "ipaddress": "ip", "url": "url"}
+        for entry in volexity_rows:
+            kind = (entry.get("entity_type") or "").strip().lower()
+            candidates.append((entry.get("value") or "", fields.get(kind, "unsupported")))
+    elif vendor == "threatlabz" and path.lower().split("/")[-1].startswith("ip_addresses_"):
+        candidates.extend((line.strip(), "ip") for line in text.splitlines() if line.strip())
+    elif path.lower().endswith(".csv"):
         csv_rows = csv.reader(io.StringIO(text))
         header = [cell.lower().strip() for cell in next(csv_rows, [])]
         value_at = next(
@@ -247,6 +261,8 @@ def title_from_path(path: str) -> str:
 
 
 def article_link(vendor: Vendor, payload: bytes) -> str | None:
+    if vendor in {"volexity", "threatlabz"}:
+        return None  # Neither format has a trusted article URL field.
     hosts = {
         "talos": {"blog.talosintelligence.com"},
         "unit42": {"unit42.paloaltonetworks.com"},

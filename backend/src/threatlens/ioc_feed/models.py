@@ -5,7 +5,7 @@ from pydantic import BaseModel
 
 from ..threat_feed.evidence import TargetingEvidence
 
-Vendor = Literal["talos", "unit42", "eset", "sophoslabs"]
+Vendor = Literal["talos", "unit42", "eset", "volexity", "threatlabz", "sophoslabs"]
 IocType = Literal["ipv4", "ipv6", "domain", "url", "md5", "sha1", "sha256"]
 
 

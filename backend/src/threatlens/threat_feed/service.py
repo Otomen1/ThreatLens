@@ -338,7 +338,7 @@ class ThreatFeedService:
             items.append(
                 ThreatFeedItem(
                     id=stable_id(source.id, entry.model_copy(update={"guid": None}))
-                    if source.id == "singcert"
+                    if source.id in {"singcert", "singcert_alerts"}
                     else stable_id(source.id, entry),
                     source_id=source.id,
                     source_name=source.name,
@@ -363,7 +363,7 @@ class ThreatFeedService:
                     ),
                 )
             )
-        if source.id in {"nc4", "singcert"}:
+        if source.id in {"nc4", "singcert", "singcert_alerts"}:
             self.storage.repair_listing_items(items)
         added = self.storage.save_items(item for item in items if item.published_at >= cutoff)
         self.storage.save_source(

@@ -26,10 +26,10 @@ _TOPICS: tuple[tuple[FeedTopic, tuple[str, ...]], ...] = (
     (FeedTopic.RANSOMWARE, ("ransomware",)),
     (FeedTopic.PHISHING, ("phishing", "credential theft")),
     (FeedTopic.SUPPLY_CHAIN, ("supply chain", "supply-chain")),
-    (FeedTopic.BREACH, ("data breach", "breached", "intrusion")),
+    (FeedTopic.BREACH, ("data breach", "breached", "intrusion", "data leak")),
     (FeedTopic.SCAM, ("scam", "fraudulent", "fake website")),
     (FeedTopic.MALWARE, ("malware", "trojan", "backdoor", "botnet")),
-    (FeedTopic.THREAT_ACTOR, ("threat actor", "apt", "state-sponsored")),
+    (FeedTopic.THREAT_ACTOR, ("threat actor", "state-sponsored", "espionage campaign")),
     (FeedTopic.VULNERABILITY, ("vulnerability", "cve-", "zero-day", "zero day")),
     (FeedTopic.ADVISORY, ("advisory", "alert")),
 )
@@ -63,7 +63,9 @@ def stable_id(source_id: str, entry: SourceEntry) -> str:
 def classify_topic(entry: SourceEntry) -> FeedTopic:
     material = f"{entry.title} {entry.excerpt} {' '.join(entry.categories)}".lower()
     for topic, keywords in _TOPICS:
-        if any(keyword in material for keyword in keywords):
+        if any(keyword in material for keyword in keywords) or (
+            topic == FeedTopic.THREAT_ACTOR and re.search(r"\bapt(?:[- ]?\d+)?\b", material)
+        ):
             return topic
     return FeedTopic.RESEARCH
 
@@ -82,7 +84,7 @@ def classify_region(source_id: str, entry: SourceEntry) -> tuple[FeedRegion, str
             "high" if source_id in {"mycert", "nc4"} else "medium",
             tuple(reasons),
         )
-    if source_id == "singcert":
+    if source_id in {"singcert", "singcert_alerts"}:
         reasons.append("Published by Singapore CSA/SingCERT")
     sea_matches = sorted({match.group(0) for match in _SEA.finditer(material)})
     if sea_matches:
@@ -90,7 +92,7 @@ def classify_region(source_id: str, entry: SourceEntry) -> tuple[FeedRegion, str
     if reasons:
         return (
             FeedRegion.SOUTHEAST_ASIA,
-            "high" if source_id == "singcert" else "medium",
+            "high" if source_id in {"singcert", "singcert_alerts"} else "medium",
             tuple(reasons),
         )
     return FeedRegion.GLOBAL, "general", ("No specific Malaysia or Southeast Asia signal",)

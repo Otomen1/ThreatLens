@@ -34,6 +34,7 @@ class Source:
     license: str
     branch: str
     enabled: bool = True
+    license_file: str = "LICENSE"
 
     @property
     def url(self) -> str:
@@ -50,6 +51,15 @@ SOURCES = (
         "main",
     ),
     Source("eset", "ESET Research", "eset/malware-ioc", "BSD-2-Clause", "master"),
+    Source(
+        "volexity",
+        "Volexity",
+        "volexity/threat-intel",
+        "BSD-2-Clause",
+        "main",
+        license_file="LICENSE.txt",
+    ),
+    Source("threatlabz", "Zscaler ThreatLabz", "ThreatLabz/iocs", "MIT", "main"),
     Source(
         "sophoslabs",
         "SophosLabs",
@@ -144,12 +154,19 @@ async def collect_source(
         return 0
     key = f"ioc_cursor:{source.vendor}"
     status_key = f"ioc_status:{source.vendor}"
-    previous = next(s for s in statuses(storage) if s.vendor == source.vendor)
-    if previous.next_attempt_at and previous.next_attempt_at > now:
+    raw = storage.feed.state(status_key)
+    previous = SourceState.model_validate_json(raw) if raw else None
+    if previous and previous.next_attempt_at and previous.next_attempt_at > now:
         return 0
     state = json.loads(storage.feed.state(key) or "{}")
     state.setdefault("since", (now - timedelta(days=30)).isoformat())
-    state.setdefault("until", now.isoformat())
+    if (
+        not state.get("commits")
+        and not state.get("files")
+        and state.get("page", 1) == 1
+        and not state.get("discovered")
+    ):
+        state["until"] = now.isoformat()
     state.setdefault("page", 1)
     state.setdefault("commits", [])
     state.setdefault("files", [])
@@ -279,7 +296,7 @@ async def collect_source(
                     commit=commit["sha"],
                     blob=file["blob"],
                     license=source.license,
-                    license_url=f"{source.url}/blob/{source.branch}/LICENSE",
+                    license_url=f"{source.url}/blob/{source.branch}/{source.license_file}",
                     attribution=f"Indicators published by {source.name}; "
                     "source-reported, not independently verified.",
                     warnings=warnings,
@@ -298,7 +315,6 @@ async def collect_source(
             if not state["files"] and not state["commits"] and state.get("discovered"):
                 state = {
                     "since": state["until"],
-                    "until": now.isoformat(),
                     "page": 1,
                     "commits": [],
                     "files": [],
@@ -336,7 +352,11 @@ async def collect_source(
         enabled=True,
         license=source.license,
         status=status,
-        last_success_at=now if status in {"current", "partial"} else previous.last_success_at,
+        last_success_at=now
+        if status in {"current", "partial"}
+        else previous.last_success_at
+        if previous
+        else None,
         last_attempt_at=now,
         pending=len(state["files"]) + len(state["commits"]),
         skipped=skipped,

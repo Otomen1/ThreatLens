@@ -44,8 +44,23 @@ CATEGORY_FILTERS = {
     NewsCategory.SCAMS: ("topic", ("scam", "phishing")),
     NewsCategory.RESEARCH: (
         "source_id",
-        ("talos", "unit42", "ahnlab", "fortinet", "eset", "socradar"),
+        (
+            "talos",
+            "unit42",
+            "ahnlab",
+            "fortinet",
+            "eset",
+            "socradar",
+            "huntress",
+            "microsoft",
+            "google_threat_intelligence",
+            "checkpoint",
+            "securelist",
+        ),
     ),
-    NewsCategory.ADVISORIES: ("source_id", ("cisa", "mycert", "nc4", "singcert", "bssn")),
+    NewsCategory.ADVISORIES: (
+        "source_id",
+        ("cisa", "mycert", "nc4", "singcert", "singcert_alerts", "bssn"),
+    ),
     NewsCategory.POLICY: ("source_id", ("malaysia_digital_ministry", "mkn")),
 }

@@ -142,3 +142,19 @@ test("vulnerability and IOC bulk controls work on mobile and surface storage err
   expect(requests.some((url) => /investigate|poc\/lookup|refresh/.test(url.pathname))).toBe(false);
   expect(errors).toEqual([]);
 });
+
+test("publisher favorites persist locally without changing filters", async ({ page }) => {
+  await mocks(page);
+  await page.goto("/threat-feed");
+  const selector = page.getByLabel("News source", { exact: true });
+  await selector.selectOption("eset");
+  const star = page.getByRole("button", { name: "Favorite ESET WeLiveSecurity" });
+  await star.click();
+  await expect(star).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(star).toHaveAttribute("aria-pressed", "true");
+  await expect(selector.locator("option").nth(1)).toHaveAttribute("value", "eset");
+  await star.click();
+  await expect(star).toHaveAttribute("aria-pressed", "false");
+  await expect(selector).toHaveValue("eset");
+});

@@ -303,3 +303,45 @@ async def test_shared_refresh_wiring_and_cooldown(db, monkeypatch):
     assert collected.call_args.args[0].feed is db.feed
     assert (await service.refresh()).status == "cooldown"
     assert collected.await_count == 1
+
+
+def test_new_vendor_formats_are_limited_to_explicit_indicators():
+    path = "2026/2026-12-10 Sample/iocs.csv"
+    rows, warnings = parse_file(
+        "volexity",
+        path,
+        (
+            "value,entity_type,description\n"
+            "example[.]test,hostname,other.test\n"
+            "example.test,hostname,duplicate\n"
+            "192.0.2.1,ipaddress,test\n"
+            "hxxps://example[.]test/A,url,test\n" + "a" * 64 + ",file,sample\n"
+            "another.test,file,ignore\n"
+            "unknown.test,other,ignore\n"
+        ).encode(),
+    )
+    assert {r.type for r in rows} == {"domain", "ipv4", "url", "sha256"}
+    assert len(rows) == 4 and warnings
+    with pytest.raises(ValueError):
+        parse_file("volexity", path, b"value,description\nexample.test,test")
+    assert not supported_path("volexity", "2026/Example/notes.csv")
+    assert not supported_path("threatlabz", "example/ja4_fingerprints_test.txt")
+    assert not supported_path("threatlabz", "../example/IOCs.txt")
+    assert article_link("volexity", b"https://example.test") is None
+    rows, warnings = parse_file(
+        "threatlabz", "sample/ip_addresses_sample.txt", b"192[.]0[.]2[.]1\n192.0.2.1\nother.test\n"
+    )
+    assert len(rows) == 1 and rows[0].value == "192.0.2.1" and warnings
+
+
+@pytest.mark.asyncio
+async def test_new_vendor_refresh_uses_current_window(db):
+    source = next(s for s in SOURCES if s.vendor == "volexity")
+    budget = DownloadBudget()
+    budget.fetch = AsyncMock(return_value=b"[]")
+    await collect_source(db, source, budget, NOW)
+    later = NOW + timedelta(hours=6)
+    await collect_source(db, source, budget, later)
+    params = httpx.URL(budget.fetch.call_args.args[1]).params
+    assert params["since"] == NOW.isoformat()
+    assert params["until"] == later.isoformat()

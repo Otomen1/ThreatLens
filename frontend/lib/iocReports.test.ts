@@ -24,3 +24,7 @@ describe("IOC report privacy and exports", () => {
   });
   it("stores only browser-local read and bookmark identifiers", () => { const values = storage(); localReportState("read", "one"); expect(localReportState("bookmark", "one")).toBe(true); expect(localReportState("isBookmarked", "one")).toBe(true); expect(localReportState("bookmark", "one")).toBe(false); expect([...values.values()].join()).not.toContain("evil.test"); });
 });
+
+it.each([["volexity","Copyright 2022 by Volexity"],["threatlabz","Copyright (c) 2022 Zscaler"]])("retains %s notice", (vendor, notice) => {
+  expect(JSON.parse(exportIocs({...report, vendor}, [], "json")).license_notice).toContain(notice);
+});

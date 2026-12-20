@@ -128,3 +128,30 @@ async def test_repeat_collection_deduplicates_and_preserves_healthy_sources(monk
     )
     status = next(source for source in service.sources() if source.id == "fortinet")
     assert status.last_error_code == "timeout" and status.last_success_at is not None
+
+
+def test_additional_news_filters_and_precedence():
+    from threatlens.threat_feed.logic import classify_region
+    from threatlens.threat_feed.sources import SOURCE_BYTE_LIMITS
+
+    assert {
+        "huntress",
+        "microsoft",
+        "google_threat_intelligence",
+        "checkpoint",
+        "securelist",
+        "singcert_alerts",
+    } <= {s.id for s in SOURCES if s.kind == "rss"}
+    assert set(SOURCE_BYTE_LIMITS) == {"cisa", "cisa_kev"}
+
+    def item(title):
+        return f"<item><title>{title}</title><link>https://example.test/news</link><pubDate>2026-12-11T02:00:00Z</pubDate></item>"
+
+    payload = ("<rss>" + item("Webinar: Security") + item("New threat report") + "</rss>").encode()
+    rows = parse_rss(payload, source_id="huntress")
+    assert len(rows) == 1 and rows[0].title == "New threat report"
+    assert classify_region("singcert_alerts", rows[0])[0] == FeedRegion.SOUTHEAST_ASIA
+    assert (
+        classify_region("singcert_alerts", rows[0].model_copy(update={"title": "Malaysia"}))[0]
+        == FeedRegion.MALAYSIA
+    )

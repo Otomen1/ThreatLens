@@ -20,6 +20,8 @@ from .models import FeedSourceOption, SourceEntry
 
 MAX_RESPONSE_BYTES = 2_000_000
 MAX_ITEMS = 50
+# CISA publishes cumulative catalogs. Keep other feeds on the smaller default.
+SOURCE_BYTE_LIMITS = {"cisa": 5_000_000, "cisa_kev": 3_000_000}
 
 
 @dataclass(frozen=True)
@@ -71,6 +73,29 @@ SOURCES: tuple[SourceDefinition, ...] = (
     SourceDefinition(
         "eset", "ESET WeLiveSecurity", "rss", "https://www.welivesecurity.com/en/rss/feed/"
     ),
+    SourceDefinition("huntress", "Huntress", "rss", "https://www.huntress.com/blog/rss.xml"),
+    SourceDefinition(
+        "microsoft",
+        "Microsoft Threat Intelligence",
+        "rss",
+        "https://www.microsoft.com/en-us/security/blog/topic/threat-intelligence/feed/",
+    ),
+    SourceDefinition(
+        "google_threat_intelligence",
+        "Google Threat Intelligence / Mandiant",
+        "rss",
+        "https://cloudblog.withgoogle.com/topics/threat-intelligence/rss/",
+    ),
+    SourceDefinition(
+        "checkpoint", "Check Point Research", "rss", "https://research.checkpoint.com/feed/"
+    ),
+    SourceDefinition("securelist", "Kaspersky Securelist", "rss", "https://securelist.com/feed/"),
+    SourceDefinition(
+        "singcert_alerts",
+        "Singapore CSA / SingCERT Alerts",
+        "rss",
+        "https://www.csa.gov.sg/alerts-and-advisories/alerts/rss.xml",
+    ),
 )
 
 
@@ -92,7 +117,7 @@ async def fetch_source(source: SourceDefinition) -> tuple[SourceEntry, ...]:
         body = bytearray()
         async for chunk in response.aiter_bytes():
             body.extend(chunk)
-            if len(body) > MAX_RESPONSE_BYTES:
+            if len(body) > SOURCE_BYTE_LIMITS.get(source.id, MAX_RESPONSE_BYTES):
                 raise ValueError("source payload exceeded the safe size limit")
     payload = bytes(body)
     if source.kind == "rss":
@@ -129,7 +154,9 @@ def parse_rss(payload: bytes, *, source_id: str = "") -> tuple[SourceEntry, ...]
     root = ET.fromstring(payload)
     entries = root.findall(".//item") or root.findall(".//{http://www.w3.org/2005/Atom}entry")
     output: list[SourceEntry] = []
-    for node in entries[:MAX_ITEMS]:
+    for node in entries:
+        if len(output) >= MAX_ITEMS:
+            break
 
         def value(*names: str, node: ET.Element = node) -> str:
             for name in names:
@@ -157,6 +184,13 @@ def parse_rss(payload: bytes, *, source_id: str = "") -> tuple[SourceEntry, ...]
                 pass
         title = clean_text(value("title", "{http://www.w3.org/2005/Atom}title"), limit=500)
         if not title or not link:
+            continue
+        if source_id == "huntress" and re.match(
+            r"^(?:register (?:now|today)\b|join us (?:for|at)\b|webinar\s*[:|]|"
+            r"huntress (?:launches|announces)\b)",
+            title,
+            re.I,
+        ):
             continue
         excerpt = clean_text(
             value("description", "summary", "{http://www.w3.org/2005/Atom}summary"), limit=1200

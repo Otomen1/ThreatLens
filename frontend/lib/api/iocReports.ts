@@ -13,5 +13,5 @@ export function getIocList(params: URLSearchParams, indicators: boolean, fresh =
 }
 export const getIocReport = (id: string, signal?: AbortSignal) => get<IocDetail>(`/threat-feed/ioc-reports/${encodeURIComponent(id)}`, signal);
 export const getIocSources = () => get<IocSource[]>("/threat-feed/ioc-reports/sources");
-export const vendors = { talos: "Cisco Talos", unit42: "Unit 42", eset: "ESET Research", sophoslabs: "SophosLabs" };
+export const vendors = { talos: "Cisco Talos", unit42: "Unit 42", eset: "ESET Research", volexity: "Volexity", threatlabz: "Zscaler ThreatLabz", sophoslabs: "SophosLabs" };
 export const iocTypes = ["ipv4", "ipv6", "domain", "url", "md5", "sha1", "sha256"];

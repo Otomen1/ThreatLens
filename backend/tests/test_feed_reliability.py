@@ -91,7 +91,7 @@ async def test_stream_size_limit_and_empty_metadata_are_failures(monkeypatch):
         ),
     )
     with pytest.raises(ValueError, match="size limit"):
-        await fetch_source(SOURCES[0])
+        await fetch_source(next(source for source in SOURCES if source.id == "huntress"))
     payload = b"<rss><channel/></rss>"
     with pytest.raises(ValueError, match="no dated report"):
         await fetch_source(next(source for source in SOURCES if source.id == "mycert"))

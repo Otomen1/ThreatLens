@@ -9,7 +9,7 @@ import { RelatedIntelligence } from "@/components/threat-feed/FeedWorkflow";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { getIocReport, iocTypes, vendors, type IocDetail } from "@/lib/api/iocReports";
-import { defang, downloadIocs, localReportState } from "@/lib/iocReports";
+import { defang, downloadIocs, licenseNotice, localReportState } from "@/lib/iocReports";
 import { markFeedRead } from "@/lib/feedDisplay";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { LoadingRows } from "@/components/ui/Skeleton";
@@ -54,7 +54,7 @@ export default function IocReportDetail() {
       <div role="table" aria-label="Report indicators" className="space-y-2">{rows.map((item) => <div role="row" key={item.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-zinc-800 p-3"><div role="cell"><input type="checkbox" aria-label={`Select ${item.value}`} checked={selected.has(item.id)} onChange={() => toggle(item.id)} /></div><div role="cell" className="text-xs text-zinc-500">{item.type}</div><div role="cell" className="min-w-0 flex-1 break-all font-mono text-xs">{defang(item.value)}</div><div role="cell" className="flex gap-2"><CopyButton value={defang(item.value)} className={control} /><Link className={control} href={`/?q=${encodeURIComponent(item.value)}`}>Investigate</Link></div></div>)}</div>
       {!filtered.length && <p className="text-sm text-zinc-500">No indicators match these filters.</p>}
       <nav aria-label="Report indicator pagination" className="feed-pagination"><button className={control} disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page} · {filtered.length} indicators</span><button className={control} disabled={page * 20 >= filtered.length} onClick={() => setPage(page + 1)}>Next</button></nav>
-      <footer className="text-xs text-zinc-500">{data.report.attribution} · <a className="text-sky-300" href={data.report.license_url} target="_blank" rel="noreferrer">{data.report.license}</a>. Exports retain attribution and required notices.</footer>
+      <footer className="text-xs text-zinc-500">{data.report.attribution} · <a className="text-sky-300" href={data.report.license_url} target="_blank" rel="noreferrer">{data.report.license}</a>. Exports retain attribution and required notices.<details className="mt-2"><summary>License notice</summary><p className="whitespace-pre-wrap">{licenseNotice(data.report)}</p></details></footer>
       <IocChanges report={data.report} />
       <RelatedIntelligence kind="ioc" id={id} />
     </>}

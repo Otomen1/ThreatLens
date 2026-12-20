@@ -36,12 +36,51 @@ function NewsRange({ hours, update }: { hours: string; update: (key: string, val
   return <select aria-label="Time range" value={hours} onChange={(event) => update("hours", event.target.value)} className="col-span-2 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm md:col-span-1"><option value="24">24 hours</option><option value="168">7 days</option><option value="720">30 days</option></select>;
 }
 
+const publisherKey = "threatlens.news.favoriteSources.v1";
+
+function PublisherFilter({ source, sources, update }: {
+  source: string; sources: FeedSourceOption[]; update: (key: string, value: string) => void;
+}) {
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    try {
+      const raw: unknown = JSON.parse(localStorage.getItem(publisherKey) ?? "[]");
+      if (Array.isArray(raw)) setFavorites(raw.filter(id => typeof id === "string" && validNewsSource(id)).slice(0, 50));
+    } catch { /* Filtering works without browser storage. */ }
+  }, []);
+  const favorite = favorites.includes(source);
+  const selected = sources.find(item => item.id === source);
+  const ordered = [...sources].sort((a, b) =>
+    Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)) || a.name.localeCompare(b.name));
+  function toggle() {
+    const next = favorite ? favorites.filter(id => id !== source) : [source, ...favorites].slice(0, 50);
+    try {
+      localStorage.setItem(publisherKey, JSON.stringify(next));
+      setFavorites(next);
+      setError(false);
+    } catch { setError(true); }
+  }
+  return <div className="flex min-w-0 flex-wrap gap-1">
+    <select aria-label="News source" value={source} onChange={event => update("source", event.target.value)}
+      className="min-w-0 flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-2 text-sm">
+      <option value="">All sources</option>
+      {source && !selected && <option value={source}>Current source: {source}</option>}
+      {ordered.map(item => <option key={item.id} value={item.id}>{favorites.includes(item.id) ? "\u2605 " : ""}{item.name}</option>)}
+    </select>
+    {selected && <button type="button" className="feed-control min-w-10" aria-pressed={favorite}
+      aria-label={"Favorite " + selected.name} title={favorite ? "Remove favorite" : "Pin publisher to top on this browser"}
+      onClick={toggle}>{favorite ? "\u2605" : "\u2606"}</button>}
+    {error && <span role="status" className="w-full text-xs">Could not save favorite on this browser.</span>}
+  </div>;
+}
+
 function NewsFilters({ query, topic, source, sources, hours, update }: { query: string; topic: string; source: string; sources: FeedSourceOption[]; hours: string; update: (key: string, value: string) => void }) {
   const day = useAppearance() === "daybreak";
   return <div className="grid grid-cols-2 gap-3 xl:grid-cols-[minmax(180px,1fr)_160px_180px_130px]">
     <input aria-label="Search threat feed" value={query} onChange={(event) => update("query", event.target.value)} placeholder="Search news titles, summaries, or sources…" className="col-span-2 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none focus:border-sky-500 md:col-span-1" />
     <select aria-label="Topic" value={topic} onChange={(event) => update("topic", event.target.value)} className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm"><option value="">All topics</option>{NEWS_TOPICS.map((value) => <option key={value} value={value}>{value.replaceAll("_", " ")}</option>)}</select>
-    <select aria-label="News source" value={source} onChange={(event) => update("source", event.target.value)} className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm"><option value="">All sources</option>{source && !sources.some((item) => item.id === source) && <option value={source}>Current source: {source}</option>}{sources.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+    <PublisherFilter source={source} sources={sources} update={update} />
     {!day && <NewsRange hours={hours} update={update} />}
   </div>;
 }
