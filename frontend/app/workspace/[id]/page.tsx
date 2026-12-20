@@ -96,7 +96,7 @@ export default function WorkspaceDetailPage() {
   return (
     <main className="min-h-screen px-4 py-10 sm:py-14">
       <div className="w-full max-w-4xl mx-auto space-y-4">
-        <Link
+        <Link data-phone-back
           href="/workspace"
           className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors"
         >

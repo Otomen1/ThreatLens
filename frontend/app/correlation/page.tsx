@@ -39,7 +39,7 @@ export default function CorrelationPage() {
     <main className="min-h-screen px-4 py-10 sm:py-14">
       <div className="w-full max-w-2xl mx-auto space-y-6">
         <header>
-          <Link href="/" className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors">
+          <Link data-phone-back href="/" className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors">
             ← Back to Search
           </Link>
           <h1 className="text-2xl font-semibold text-white tracking-tight mt-1">

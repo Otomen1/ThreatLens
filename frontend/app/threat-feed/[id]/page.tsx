@@ -29,7 +29,7 @@ export default function ThreatFeedDetailPage() {
     return () => { active = false; };
   }, [id]);
   return <main className="feed-detail min-h-screen">
-    <Link href="/threat-feed" className="inline-block text-sm text-sky-300 hover:underline">← Back to Threat Feed</Link>
+    <Link data-phone-back href="/threat-feed" className="inline-block text-sm text-sky-300 hover:underline">← Back to Threat Feed</Link>
     {error ? <p role="alert" className="feed-notice feed-notice-warning mt-6">{error}</p> : !item ? <LoadingRows rows={4} label="Loading report…" /> : <>
       {day && <ReaderControls id={id} />}
       <header className="feed-detail-header mt-6">

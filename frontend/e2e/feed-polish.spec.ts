@@ -286,3 +286,35 @@ test("Daybreak phone sheets keep the feed accessible and submit only on request"
   await search.press("Enter");
   await expect(page.getByText("No stored matches.")).toBeVisible();
 });
+
+test("Daybreak phone gestures preserve manual collection and provide visible alternatives", async ({ page }) => {
+  await page.setViewportSize({width:390, height:844});
+  await page.addInitScript(() => localStorage.setItem("threatlens:appearance:v1", "daybreak"));
+  const {requests,errors} = await fixtures(page);
+  await page.goto("/threat-feed");
+  const stories = page.locator(".story-list").first();
+  await expect(stories).toBeVisible();
+  const swipe = (dx: number, dy: number) => page.locator("main:visible").first().evaluate((el, delta) => {
+    const point = (x:number,y:number) => new Touch({ identifier:1, target:el, clientX:x, clientY:y });
+    const from = point(190,270), to = point(190 + delta.dx,270 + delta.dy);
+    el.dispatchEvent(new TouchEvent("touchstart",{bubbles:true,touches:[from]}));
+    el.dispatchEvent(new TouchEvent("touchend",{bubbles:true,changedTouches:[to]}));
+  }, {dx,dy});
+  await stories.locator(".phone-art").first().click();
+  await expect(page.getByRole("button", {name:"Copy headline"})).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => window.scrollTo(0,0));
+  const before = requests.filter(x => x.endsWith("/home")).length;
+  await swipe(0,120);
+  await expect.poll(() => requests.filter(x => x.endsWith("/home")).length).toBeGreaterThan(before);
+  expect(requests.some(x => x.endsWith("/refresh"))).toBe(false);
+  await swipe(-110,4);
+  await expect(page).toHaveURL(/tab=vulnerabilities/);
+  await swipe(110,0);
+  await expect(page).toHaveURL(/tab=news/);
+  await stories.locator(".story-title").first().click();
+  await expect(page.locator("main a[data-phone-back]")).toBeVisible();
+  await swipe(110,0);
+  await expect(stories).toBeVisible();
+  expect(errors).toEqual([]);
+});

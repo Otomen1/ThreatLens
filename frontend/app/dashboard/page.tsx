@@ -14,6 +14,7 @@ import {
 import { formatTimestamp } from "@/lib/dashboard";
 import { ApiConsumptionTab } from "@/components/dashboard/ApiConsumptionTab";
 import { ConfigurationTab } from "@/components/dashboard/ConfigurationTab";
+import { useMobileDaybreak } from "@/components/Appearance";
 import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
 import { SystemHealthTab } from "@/components/dashboard/SystemHealthTab";
 import { LoadingRows } from "@/components/ui/Skeleton";
@@ -79,6 +80,25 @@ export default function DashboardPage() {
     };
   }, [load]);
 
+  const mobile = useMobileDaybreak();
+  const overview = <>
+        <DashboardGroup name="Summary">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Operational summary">
+            {state.usage ? <><Kpi label="Investigations" value={state.usage.investigations.executed} detail={`${state.usage.investigations.avg_duration_ms ?? "—"} ms avg`} />
+            <Kpi label="Avg findings" value={state.usage.investigations.avg_findings ?? "—"} detail={`${state.usage.investigations.avg_confidence ?? "—"} confidence`} />
+            <Kpi label="Detection rules" value={state.usage.detection_engineering.generated_total} detail={`${state.usage.detection_engineering.avg_generation_ms ?? "—"} ms avg`} />
+            </> : <div className="col-span-2 lg:col-span-3">{placeholder("usage")}</div>}
+            {state.config ? <Kpi label="Configured sources" value={state.config.threat_intelligence.filter((item) => item.configured).length} detail={`${state.config.threat_intelligence.length} total providers`} /> : placeholder("config")}
+          </div>
+        </DashboardGroup>
+        <DashboardGroup name="Overview">
+          <div className="grid gap-3 lg:grid-cols-3">
+            {state.health ? <ServiceOverview services={state.health.services} /> : placeholder("health")}
+            {state.usage ? <DetectionOverview data={state.usage.detection_engineering} /> : placeholder("usage")}
+            <QuickLinks />
+          </div>
+        </DashboardGroup>
+  </>;
   return (
     <main className="min-h-screen px-4 py-10 sm:py-14">
       <div className="w-full max-w-5xl mx-auto space-y-6">
@@ -91,7 +111,7 @@ export default function DashboardPage() {
               ← Back to Search
             </Link>
             <h1 className="text-2xl font-semibold text-white tracking-tight mt-1">
-              Operational Dashboard
+              {mobile ? "Dashboard" : "Operational Dashboard"}
             </h1>
             <p className="text-zinc-500 text-sm mt-1">
               System health, API consumption, and configuration status. Read-only.
@@ -116,22 +136,7 @@ export default function DashboardPage() {
           {labels[key]} could not update. {state[key] && "Showing the previous data."}
           <button className="ml-3 underline" disabled={pending.includes(key)} onClick={() => load([key])}>Retry {labels[key]}</button>
         </div>)}
-        <DashboardGroup name="Summary">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Operational summary">
-            {state.usage ? <><Kpi label="Investigations" value={state.usage.investigations.executed} detail={`${state.usage.investigations.avg_duration_ms ?? "—"} ms avg`} />
-            <Kpi label="Avg findings" value={state.usage.investigations.avg_findings ?? "—"} detail={`${state.usage.investigations.avg_confidence ?? "—"} confidence`} />
-            <Kpi label="Detection rules" value={state.usage.detection_engineering.generated_total} detail={`${state.usage.detection_engineering.avg_generation_ms ?? "—"} ms avg`} />
-            </> : <div className="col-span-2 lg:col-span-3">{placeholder("usage")}</div>}
-            {state.config ? <Kpi label="Configured sources" value={state.config.threat_intelligence.filter((item) => item.configured).length} detail={`${state.config.threat_intelligence.length} total providers`} /> : placeholder("config")}
-          </div>
-        </DashboardGroup>
-        <DashboardGroup name="Overview">
-          <div className="grid gap-3 lg:grid-cols-3">
-            {state.health ? <ServiceOverview services={state.health.services} /> : placeholder("health")}
-            {state.usage ? <DetectionOverview data={state.usage.detection_engineering} /> : placeholder("usage")}
-            <QuickLinks />
-          </div>
-        </DashboardGroup>
+        {!mobile && overview}
           {(() => {
             if (!state.health) return null;
             const warnings = state.health.services.filter((service) => service.status === "degraded" || service.status === "offline");
@@ -144,12 +149,12 @@ export default function DashboardPage() {
             tabs={[
               {
                 key: "health",
-                label: "System Health",
-                content: state.health ? <SystemHealthTab data={state.health} /> : placeholder("health"),
+                label: mobile ? "Health" : "System Health",
+                content: <>{mobile && overview}{state.health ? <SystemHealthTab data={state.health} /> : placeholder("health")}</>,
               },
               {
                 key: "usage",
-                label: "API Consumption",
+                label: mobile ? "API usage" : "API Consumption",
                 content: state.usage ? <ApiConsumptionTab data={state.usage} /> : placeholder("usage"),
               },
               {

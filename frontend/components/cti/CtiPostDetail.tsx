@@ -34,7 +34,7 @@ export function CtiPostDetail({ id }: { id: string }) {
   }
   const original = post ? originalPostUrl(post) : null;
   return <main className="mx-auto min-h-screen max-w-6xl space-y-5 px-4 py-8 sm:py-10">
-    <Link href={ctiBack(params.get("back"))} className="inline-block text-sm text-sky-300 underline">← Back to CTI reports</Link>
+    <Link data-phone-back href={ctiBack(params.get("back"))} className="inline-block text-sm text-sky-300 underline">← Back to CTI reports</Link>
     <CtiError error={resource.error} retained={!!post} retry={resource.retry} />
     {!post && resource.loading && <LoadingRows rows={4} label="Loading CTI report" />}
     {post && <><header className="space-y-3"><CtiBadges post={post} /><h1 className="break-words text-2xl font-semibold text-white">Report from @{post.username}</h1><p className="text-sm text-zinc-400">Published {ctiTime(post.published_at)} · Collected {ctiTime(post.collected_at)}</p></header>

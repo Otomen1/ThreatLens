@@ -26,7 +26,7 @@ export default function VulnerabilityDetail() {
     return () => { active = false; };
   }, [id]);
   return <main className="feed-detail min-h-screen">
-    <Link href="/threat-feed?tab=vulnerabilities" className="inline-block text-sm text-sky-300 hover:underline">← Back to Vulnerabilities</Link>
+    <Link data-phone-back href="/threat-feed?tab=vulnerabilities" className="inline-block text-sm text-sky-300 hover:underline">← Back to Vulnerabilities</Link>
     {error ? <p role="alert" className="feed-notice feed-notice-warning mt-6">{error}</p> : !item ? <LoadingRows rows={4} label="Loading vulnerability" /> : <>
       <header className="feed-detail-header mt-6">
         <p className="mb-3 font-mono text-sm text-sky-300">{item.cve_id ?? "CVE not assigned"}</p><h1>{item.title}</h1>

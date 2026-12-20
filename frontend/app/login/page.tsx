@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/browser";
@@ -29,5 +30,6 @@ export default function LoginPage() {
       {message && <p role="alert" className="text-sm text-red-300">{message}</p>}
       <button disabled={busy} className="w-full rounded-lg bg-white px-3 py-2 text-sm font-medium text-zinc-900 disabled:opacity-50">{busy ? "Signing in…" : "Sign in"}</button>
     </form>
+    <Link href="/threat-feed" className="phone-public">Explore the public Threat Feed →</Link>
   </div></main>;
 }

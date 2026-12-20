@@ -1,6 +1,7 @@
 "use client";
 
-import { useAppearance } from "@/components/Appearance";
+import { DayIcon } from "@/components/DaybreakNav";
+import { useMobileDaybreak, useAppearance } from "@/components/Appearance";
 import { useState } from "react";
 import Link from "next/link";
 import { downloadBackup, getBackupHistory, restoreBackup, testBackup, validateBackup, type BackupHistoryEntry, type BackupPreview } from "@/lib/api";
@@ -31,6 +32,7 @@ const loadIocSources = async () => {
 };
 
 export default function SettingsPage() {
+  const mobile = useMobileDaybreak();
   const day = useAppearance() === "daybreak";
   const { notify } = useToast();
   const [bundle, setBundle] = useState<unknown>(null);
@@ -117,10 +119,19 @@ export default function SettingsPage() {
   return (
     <main className="min-h-screen px-4 py-10 sm:py-14">
       <div className="mx-auto max-w-3xl space-y-6">
-        <header><h1 className="text-2xl font-semibold">Settings</h1><p className="mt-1 text-sm text-zinc-500">Manage portable copies of your ThreatLens data.</p></header>
+        <header><h1 className="text-2xl font-semibold">Settings</h1><p className="mt-1 text-sm text-zinc-500">{mobile ? "Manage your preferences, sources and personal data." : "Manage portable copies of your ThreatLens data."}</p></header>
         {day && <nav aria-label="Settings sections" className="day-settings-links">
+          {mobile ? ([
+            ["appearance","Appearance & preferences","settings"],
+            ["monitoring","CTI monitoring","cti"],
+            ["sources","Feed sources","feed"],
+            ["privacy","Local data","user"],
+            ["backups","Backups & restore","folder"],
+          ] as const).map(([target,label,icon]) =>
+            <a key={target} href={"#"+target}><DayIcon name={icon}/>{label}<DayIcon name="right"/></a>
+          ) : <>
           <a href="#monitoring">Monitoring</a><a href="#appearance">Appearance & preferences</a>
-          <a href="#privacy">Local data</a><a href="#backups">Backups</a><a href="#sources">Feed sources</a>
+          <a href="#privacy">Local data</a><a href="#backups">Backups</a><a href="#sources">Feed sources</a></>}
         </nav>}
         <section id="monitoring" className="settings-tile space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900 p-5"><h2 className="font-medium">CTI monitoring</h2><p className="text-sm text-zinc-400">Manage collection, source validation, free-credit protection and collection history.</p><Link href="/settings/cti" className="inline-block text-sm text-sky-300 underline">Open monitoring settings</Link></section>
         <ResourceNotice name="IOC source status" {...iocRead} />

@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockOwnerAccess, mockOwnerSignIn } from "./owner-auth";
 
+import { home, post, settings, source } from "./fixtures/cti";
+
 const id = "11111111-1111-4111-8111-111111111111";
 function snapshot(value = "example.test") {
   const aggregate = { entity_type: "domain", entity_value: value, providers: [], evidence: [], relationships: [], references: [], tags: [], metadata: {}, agreement: { malicious: 0, suspicious: 0, benign: 0, unknown: 0, no_data: 0, failures: 0, conflicted: false } };
@@ -274,4 +276,47 @@ test("Daybreak phone keeps input while changing scan options and opens Work filt
   await expect(page.getByLabel("Filter by severity")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByLabel("Filter by severity")).toBeHidden();
+});
+
+test("phone Daybreak destinations fit a narrow viewport and the grab handle dismisses More", async ({page}) => {
+  test.setTimeout(90000);
+  const errors:string[]=[];
+  page.on("pageerror",error=>errors.push(error.message));
+  const framework={ enabled:true,status:"ready",framework_version:"1",providers_registered:0,providers:[],summary:null };
+  const responses:Record<string, unknown>={
+    workspace:{investigations:[],total:0},cases:{cases:[]},
+    identity:framework, exposure:framework,correlation:{rules_registered:3,framework_version:"1"},
+    "cti/home":home(),"cti/sources":[source()],"cti/posts":{items:[post()],total:1,page:1,page_size:20},
+    "cti/runs":[], "cti/settings":settings(), "threat-feed/ioc-reports/sources":[],
+    "system/usage":{investigations:{executed:42},detection_engineering:{generated_total:1,by_language:{}}},
+    "system/health":{services:[],timestamp:new Date().toISOString(),status:"healthy"},
+    "system/config":{threat_intelligence:[]}
+  };
+  await page.route("**/api/v1/**", route => {
+    const path=new URL(route.request().url()).pathname.slice("/api/v1/".length);
+    return path in responses ? route.fulfill({json:responses[path]}) : route.fallback();
+  });
+  await page.setViewportSize({width:360,height:800});
+  await page.addInitScript(() => localStorage.setItem("threatlens:appearance:v1","daybreak"));
+  await mockOwnerSignIn(page);
+  await page.goto("/");
+  await page.getByRole("navigation",{name:"Mobile navigation"}).getByText("More").click();
+  const menu = page.getByRole("dialog",{name:"All destinations"});
+  const grip=menu.locator(".phone-grip");
+  await expect(grip).toBeVisible();
+  await grip.hover();
+  await page.mouse.down();
+  await page.mouse.move(172, (await grip.boundingBox())!.y+110, {steps:6});
+  await page.mouse.up();
+  await expect(menu).toBeHidden();
+  for (const route of ["workspace","cases","detections","dashboard","identity","correlation","exposure","settings","settings/cti","intelligence/monitoring"]) {
+    await page.goto("/"+route);
+    await expect(page.locator("main h1").first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.getByText("This page couldn’t load")).toHaveCount(0);
+    expect(errors).toEqual([]);
+    await expect.poll(() => page.evaluate(() => document.body.scrollWidth <= innerWidth),{message:route}).toBe(true);
+    if (process.env.THREATLENS_VISUAL_CHECK) await page.screenshot({path:"test-results/phone-"+route.replace("/","-")+".png"});
+  }
+  expect(errors).toEqual([]);
 });

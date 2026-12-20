@@ -1,7 +1,9 @@
 "use client";
 
 import { useReadingList } from "./Reader";
-import { useAppearance } from "@/components/Appearance";
+import { useAppearance, useMobileDaybreak } from "@/components/Appearance";
+import { MobileSheet } from "../ui/MobileSheet";
+import { CopyButton } from "../ui/CopyButton";
 import { TopicArt } from "./TopicArt";
 import { useRowBookmarks } from "./DaybreakFeed";
 import Link from "next/link";
@@ -19,15 +21,23 @@ export function NewsTable({ title, items, total, offset = 0, rowSelection, showR
   const show = (key: string) => !display.hidden.news?.includes(key);
   const {remember} = useReadingList();
   const day = useAppearance() === "daybreak";
+  const mobile = useMobileDaybreak();
   const bookmark = useRowBookmarks("news", day);
-  if (day) return <section className="story-list" data-featured={featured} role="table" aria-label={title}>
+  if (day) return <section className="story-list" data-featured={featured && !mobile} role="table" aria-label={title}>
     {!items.length && <p className="p-6 text-sm">No matching reports yet.</p>}
     {items.map((item, index) => <article key={item.id} role="row" data-density={display.density}>
-      <div role="cell"><TopicArt item={item} /></div>
+      <div role="cell">{mobile ? <MobileSheet hold title="Story actions" className="phone-art" label={"Actions for " + item.title} trigger={<TopicArt item={item} />}>
+        <p className="mb-4 font-semibold">{item.title}</p>
+        <div className="flex flex-wrap gap-2">
+          <CopyButton value={item.url} label="Copy source link" className="feed-control" />
+          <CopyButton value={item.title} label="Copy headline" className="feed-control" />
+          {bookmark(item)}
+        </div>
+      </MobileSheet> : <TopicArt item={item} />}</div>
       <div role="cell" className="min-w-0 flex-1">
-        {featured && index === 0 && <span className="day-kicker">Latest story</span>}
+        {!mobile && featured && index === 0 && <span className="day-kicker">Latest story</span>}
         <div className="story-meta">
-          {show("category") && <span className="story-topic" data-topic={item.topic}>{item.topic.replaceAll("_", " ")}</span>}
+          {!mobile && show("category") && <span className="story-topic" data-topic={item.topic}>{item.topic.replaceAll("_", " ")}</span>}
           {show("source") && <span>{item.source_name}</span>}
           {show("age") && <FeedDate value={item.published_at} relative />}
           {showRegion && <span>{NEWS_REGION_DETAILS[item.region].label}</span>}
@@ -36,6 +46,7 @@ export function NewsTable({ title, items, total, offset = 0, rowSelection, showR
         <Link onNavigate={() => remember(items.map(story => story.id))} className="story-title" data-read={reading.has("news:" + item.id)} href={"/threat-feed/" + encodeURIComponent(item.id)}>
           <ReadDot kind="news" id={item.id} />{item.title}
         </Link>
+        {mobile && show("category") && <span className="story-topic" data-topic={item.topic}>{item.topic.replaceAll("_", " ")}</span>}
         <TargetingBadge evidence={item.targeting_evidence} />
       </div>
       <div role="cell" className="story-actions">

@@ -96,3 +96,21 @@ for (const appearance of ["classic", "daybreak"]) test(appearance + " generates 
   await expect(generated).toHaveValue(/^.{24}$/);
   await expect(page.getByText(/generated locally/i)).toBeVisible();
 });
+
+test("phone separates local generation from password checks and keeps desktop controls", async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem("threatlens:appearance:v1","daybreak"));
+  await page.setViewportSize({width:375,height:812});
+  await page.route("**/api/v1/identity", route => route.fulfill({json:status}));
+  const requests: string[] = [];
+  page.on("request", r => { if (r.url().includes("password-range")) requests.push(r.url()); });
+  await page.goto("/identity");
+  await page.getByRole("tab",{name:"Generate"}).click();
+  await expect(page.getByRole("heading",{name:"Generate a strong password"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Check a password privately"})).toBeHidden();
+  await page.getByRole("tab",{name:"Password"}).click();
+  await expect(page.getByRole("heading",{name:"Check a password privately"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Generate a strong password"})).toBeHidden();
+  await page.setViewportSize({width:1280,height:900});
+  await expect(page.getByRole("heading",{name:"Generate a strong password"})).toBeVisible();
+  expect(requests).toEqual([]);
+});

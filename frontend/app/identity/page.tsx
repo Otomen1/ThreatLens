@@ -21,6 +21,7 @@ import { assertPrivateOwner } from "@/lib/privateSession";
 import { checkPasswordExposure } from "@/lib/passwordExposure";
 import { generatePassword } from "@/lib/passwordGenerator";
 import { CopyButton } from "@/components/ui/CopyButton";
+import { useMobileDaybreak } from "@/components/Appearance";
 import { PanelTransition } from "@/components/ui/PanelTransition";
 
 type Tab = "email" | "password";
@@ -73,11 +74,14 @@ function ProviderDiagnostics({ status }: { status: IdentityFrameworkStatus | nul
 
 export default function IdentityPage() {
   const owner = useSessionIdentity();
+  const mobile = useMobileDaybreak();
+  const [generator, setGenerator] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("focus") === "generator");
   const [tab, setTab] = useState<Tab>(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "password" ? "password" : "email");
   const [status, setStatus] = useState<IdentityFrameworkStatus | null>(null);
   const [email, setEmail] = useState("");
   const [emailResult, setEmailResult] = useState<IdentityEmailCheckResponse | null>(null);
   const [previous, setPrevious] = useState<IdentityHistoryRecord | null>(null);
+  const visibleTab = mobile && generator && tab === "password" ? "generator" : tab;
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const [passwordCount, setPasswordCount] = useState<number | null>(null);
@@ -179,22 +183,22 @@ export default function IdentityPage() {
     <main className="min-h-screen px-4 py-10 sm:py-14">
       <div className="mx-auto w-full max-w-5xl space-y-6">
         <header>
-          <Link href="/" className="text-xs text-zinc-500 transition-colors hover:text-zinc-300">← Back to Search</Link>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white">Identity Intelligence</h1>
+          <Link data-phone-back href="/" className="text-xs text-zinc-500 transition-colors hover:text-zinc-300">← Back to Search</Link>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white">{mobile ? "Identity" : "Identity Intelligence"}</h1>
           <p className="mt-1 max-w-3xl text-sm text-zinc-500">Check whether an email or password appears in reported breaches. A missing match cannot guarantee safety.</p>
         </header>
 
         <div className="flex gap-1 rounded-xl border border-zinc-800 bg-zinc-900 p-1" role="tablist" aria-label="Identity checks">
-          {(["email", "password"] as const).map((value) => (
-            <button key={value} role="tab" aria-selected={tab === value} onClick={() => { setTab(value); setNotice(null); }} className={`flex-1 rounded-lg px-4 py-2 text-sm font-medium transition ${tab === value ? "bg-zinc-700 text-white" : "text-zinc-500 hover:text-zinc-200"}`}>
-              {value === "email" ? "Email Exposure" : "Password Exposure"}
+          {(mobile ? ["email", "password", "generator"] as const : ["email", "password"] as const).map((value) => (
+            <button key={value} role="tab" aria-selected={visibleTab === value} onClick={() => { setGenerator(value === "generator"); setTab(value === "generator" ? "password" : value); setNotice(null); }} className={`flex-1 rounded-lg px-4 py-2 text-sm font-medium transition ${visibleTab === value ? "bg-zinc-700 text-white" : "text-zinc-500 hover:text-zinc-200"}`}>
+              {mobile ? ({email:"Email", password:"Password", generator:"Generate"} as const)[value] : value === "email" ? "Email Exposure" : "Password Exposure"}
             </button>
           ))}
         </div>
 
         {notice && <div role="status" className={`rounded-xl border px-4 py-3 text-sm ${notice.tone === "error" ? "border-red-500/30 bg-red-500/10 text-red-300" : notice.tone === "success" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : "border-sky-500/30 bg-sky-500/10 text-sky-300"}`}>{notice.message}</div>}
 
-        <PanelTransition transitionKey={tab}>
+        <PanelTransition transitionKey={visibleTab}>
         {tab === "email" ? (
           <section className="space-y-5 rounded-2xl border border-zinc-800 bg-zinc-900 p-5 sm:p-6">
             <form onSubmit={(event) => { event.preventDefault(); void runEmailCheck(false); }} className="flex flex-col gap-3 sm:flex-row">
@@ -236,7 +240,7 @@ export default function IdentityPage() {
             )}
           </section>
         ) : (
-          <div className="password-options space-y-5">
+          <div className="password-options space-y-5" data-generator={mobile ? generator : undefined}>
           <section className="space-y-5 rounded-2xl border border-zinc-800 bg-zinc-900 p-5 sm:p-6">
             <div><h2 className="text-base font-semibold text-white">Check a password privately</h2><p className="mt-1 text-sm text-zinc-500">Your browser hashes the password first. Only the first five hash characters are sent, and neither the password nor its full hash is stored.</p></div>
             <form onSubmit={(event) => void submitPassword(event)} className="flex flex-col gap-3 sm:flex-row">

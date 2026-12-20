@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { PhoneGestures, SheetGrip } from "./ui/PhoneGestures";
 import { SystemStatus } from "./SystemStatus";
 import { AppearancePicker, ToneToggle, useMobileDaybreak } from "./Appearance";
 
@@ -105,8 +106,9 @@ export function DaybreakNav({ pathname, signedIn, signOut, workspace, intelligen
     </div>
   </>;
   return <>
+    {mobile && <PhoneGestures key={pathname} />}
     <nav aria-label="Primary navigation" className="day-rail">{logo}{links}</nav>
-    <header className="app-navigation day-top" data-home={pathname === "/"}>
+    <header className="app-navigation day-top" data-home={pathname === "/"} data-root={["/workspace", "/cases", "/detections", "/dashboard", "/intelligence/monitoring", "/settings", "/login"].includes(pathname)}>
       {logo}
       <div className="day-crumb">ThreatLens <DayIcon name="right" /><b>{current?.label ?? "Sign in"}</b></div>
       <SystemStatus />
@@ -120,11 +122,12 @@ export function DaybreakNav({ pathname, signedIn, signOut, workspace, intelligen
       {navLink(search)}{navLink({...feed,label:"Feed"})}
       {signedIn && navLink({href:"/workspace",label:"Work"})}
       {signedIn && monitor && navLink({...monitor,label:"Monitor"})}
-      <button type="button" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}><DayIcon name="grid"/>More</button>
+      <button type="button" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>{mobile ? <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">{[4,12,20].map(x => <circle key={x} cx={x} cy="12" r="2" fill="currentColor"/>)}</svg> : <DayIcon name="grid"/>}More</button>
     </nav>
     <dialog ref={menu} className="day-sheet" aria-label="All destinations" onClick={event => {
       if (event.target === event.currentTarget && event.clientY < event.currentTarget.getBoundingClientRect().top) menu.current?.close();
     }}>
+      <SheetGrip />
       <div className="flex justify-between">
         <button type="button" onClick={jump}><DayIcon name="search"/>Jump to…</button>
         <button type="button" aria-label="Close navigation" onClick={() => menu.current?.close()}><DayIcon name="close"/></button>

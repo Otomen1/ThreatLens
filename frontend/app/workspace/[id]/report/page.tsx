@@ -58,7 +58,7 @@ export default function InvestigationReportPage() {
   return (
     <main className="min-h-screen px-4 py-10 sm:py-14 print:p-0 bg-zinc-950 print:bg-white">
       <div className="w-full max-w-3xl mx-auto space-y-6 print:space-y-4">
-        <Link
+        <Link data-phone-back
           href={
             state.kind === "ready" ? `/workspace/${state.report.investigation.id}` : "/workspace"
           }

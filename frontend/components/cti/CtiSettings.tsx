@@ -37,7 +37,7 @@ export function CtiSettings() {
   const setup = settings.data;
   const pilotReady = setup?.configured && setup.deployment_enabled && sources.data?.some(source => source.enabled);
   return <main className="mx-auto min-h-screen max-w-5xl space-y-5 px-4 py-8 sm:py-10">
-    <div className="flex flex-wrap gap-4 text-sm"><Link className="text-sky-300 underline" href="/settings">← Settings</Link><Link className="text-sky-300 underline" href={CTI_PATH}>Open CTI Monitor</Link></div>
+    <div className="flex flex-wrap gap-4 text-sm"><Link data-phone-back className="text-sky-300 underline" href="/settings">← Settings</Link><Link className="text-sky-300 underline" href={CTI_PATH}>Open CTI Monitor</Link></div>
     <header className="space-y-2"><h1 className="text-2xl font-semibold text-white">Monitoring settings</h1><p className="text-sm text-zinc-400">Owner-only controls. Viewing settings never starts collection or queries Apify billing.</p></header>
     <CtiError error={settings.error} retained={!!setup} retry={settings.retry} />
     {settings.loading && !setup && <LoadingRows rows={2} label="Loading monitoring settings" />}

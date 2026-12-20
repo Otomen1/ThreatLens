@@ -19,7 +19,7 @@ export function WorkHeader({ children }: { children: ReactNode }) {
   const day = useAppearance() === "daybreak";
   if (!day) return <header>{children}</header>;
   return <header className="day-work">
-    <h1>My work</h1>
+    <h1>{mobile ? "Workspace" : "My work"}</h1>
     <p>{pages.find(([href]) => href === pathname)?.[2]}</p>
     <nav className="day-work-links" aria-label="My work">
       {pages.map(([href, name], index) => <Link key={href} href={href}
