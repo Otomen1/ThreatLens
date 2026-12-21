@@ -1,5 +1,6 @@
 "use client";
 
+import { refreshBadge } from "@/lib/phone";
 import { useAppearance, useMobileDaybreak } from "@/components/Appearance";
 import { NewsSidebar, CollectionTime } from "./DaybreakFeed";
 import Link from "next/link";
@@ -101,6 +102,10 @@ export default function NewsFeed({ region }: { region?: FeedRegion }) {
   const hours = ["24", "168", "720"].includes(params.get("hours") ?? "") ? params.get("hours")! : "168";
   const page = Math.min(10000, Math.max(1, Math.floor(Number(params.get("page")) || 1)));
   const { home, listing, loading, slow, status, setStatus, load, previousFilters } = useNewsFeedData(region ?? categoryRegion, query, topic, Number(hours), page, sort, source, category?.id);
+  useEffect(()=>{
+    if(home && !paginated && !query && !topic && !source && hours==="168" && !previousFilters)
+      refreshBadge(latestNews(home).map(item=>item.id));
+  },[home,paginated,query,topic,source,hours,previousFilters]);
   const homeParams = new URLSearchParams(params.toString());
   homeParams.delete("category");
   homeParams.delete("region");

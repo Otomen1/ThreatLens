@@ -1,4 +1,6 @@
 "use client";
+import { useMobileDaybreak } from "@/components/Appearance";
+import { useHiddenSections } from "./PhonePreferences";
 import { useAppearance } from "@/components/Appearance";
 import { DayIcon } from "@/components/DaybreakNav";
 import { TopicArt } from "@/components/threat-feed/TopicArt";
@@ -12,6 +14,8 @@ import { useSessionIdentity } from "@/hooks/useSessionIdentity";
 import { LoadingRows } from "@/components/ui/Skeleton";
 import { SearchLoading } from "@/components/ui/SearchLoading";
 export function StartPanel() {
+  const mobile = useMobileDaybreak();
+  const {hidden} = useHiddenSections();
   const day = useAppearance() === "daybreak";
   const owner = useSessionIdentity();
   const [personal, setPersonal] = useState<{ owner: string; data: WorkspaceStartSummary } | null>(null);
@@ -40,7 +44,7 @@ export function StartPanel() {
   }, [owner, attempt]);
   const data = personal?.owner === owner ? personal.data : null;
   if (day) return <section className="day-start" aria-label="Start here">
-    {owner && data && <div className="day-overview">
+    {owner && data && !(mobile && hidden.includes("Overview")) && <div className="day-overview">
       <div className="day-heading"><h2>Your workspace</h2><Link href="/dashboard">View dashboard →</Link></div>
       <div className="day-counts">
         {([
@@ -53,7 +57,7 @@ export function StartPanel() {
         </Link>)}
       </div>
     </div>}
-    <div>
+    <div hidden={mobile && hidden.includes("Recent checks")}>
       <div className="day-heading"><h2>Recent checks</h2>{owner && <Link href="/workspace">View all →</Link>}</div>
       <div className="day-card">
         {!owner ? <div className="day-welcome">
@@ -75,7 +79,7 @@ export function StartPanel() {
         </> : privateError ? <p role="status">Saved checks unavailable.</p> : <SearchLoading label="Loading recent checks…" />}
       </div>
     </div>
-    <div>
+    <div hidden={mobile && hidden.includes("Latest stories")}>
       <div className="day-heading"><h2>Latest stories</h2><Link href="/threat-feed">Open feed →</Link></div>
       <div className="day-card">
         {news ? news.length ? news.map(item => <Link className="day-row day-story" key={item.id} href={"/threat-feed/" + encodeURIComponent(item.id)}>

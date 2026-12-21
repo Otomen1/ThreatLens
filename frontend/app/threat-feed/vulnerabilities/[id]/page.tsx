@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { TargetingBadge } from "@/components/threat-feed/FeedFilters";
+import { ReadingActions } from "@/components/threat-feed/ReadingActions";
 import { BookmarkButton } from "@/components/threat-feed/SavedFeed";
 import { AddToCase } from "@/components/threat-feed/AddToCase";
 import { RelatedIntelligence } from "@/components/threat-feed/FeedWorkflow";
@@ -32,7 +33,7 @@ export default function VulnerabilityDetail() {
         <p className="mb-3 font-mono text-sm text-sky-300">{item.cve_id ?? "CVE not assigned"}</p><h1>{item.title}</h1>
         <p className="mt-3 text-sm text-zinc-400">{item.sources.join(", ")} · CVE published: <FeedDate value={item.published_at} />{item.kev_added_at && ` · KEV added: ${new Date(item.kev_added_at).toLocaleDateString()}`}</p>
         <div className="mt-4 flex flex-wrap gap-2"><FeedSeverityBadge severity={item.severity} />{item.reported_zero_day && <FeedBadge tone="high">Reported zero-day</FeedBadge>}{item.known_exploited && <FeedBadge tone="critical">Known exploited</FeedBadge>}</div>
-        <div className="feed-detail-actions">{item.cve_id && <><Link href={`/?q=${encodeURIComponent(item.cve_id)}`} className="feed-control feed-control-primary">Investigate CVE</Link><Link href={`/threat-feed?tab=poc&cve=${encodeURIComponent(item.cve_id)}`} className="feed-control">Find PoC & Tools</Link></>}<BookmarkButton kind="vulnerability" id={id} title={item.title} /></div>
+        <div className="feed-detail-actions">{item.cve_id && <><Link href={`/?q=${encodeURIComponent(item.cve_id)}`} className="feed-control feed-control-primary">Investigate CVE</Link><Link href={`/threat-feed?tab=poc&cve=${encodeURIComponent(item.cve_id)}`} className="feed-control">Find PoC & Tools</Link></>}<ReadingActions title={item.title}/><BookmarkButton kind="vulnerability" id={id} title={item.title} /></div>
       </header>
       <div className="feed-detail-grid">
         <div className="feed-detail-body">

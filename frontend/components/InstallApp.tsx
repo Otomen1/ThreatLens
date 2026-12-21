@@ -1,5 +1,7 @@
 "use client";
 
+import { AppUpdates } from "./AppUpdates";
+import { OfflineLibrary } from "./threat-feed/ReadingActions";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 type InstallEvent = Event & {
@@ -34,7 +36,7 @@ export function InstallProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("appinstalled", installed);
     };
   }, []);
-  return <InstallContext.Provider value={{ prompt, standalone }}>{children}</InstallContext.Provider>;
+  return <InstallContext.Provider value={{ prompt, standalone }}>{children}{standalone && <AppUpdates />}</InstallContext.Provider>;
 }
 
 export function InstallApp() {
@@ -53,6 +55,7 @@ export function InstallApp() {
   return <section id="install" className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
     <h2 className="font-medium">ThreatLens app</h2>
     <p className="text-sm text-zinc-400">Open ThreatLens in its own window. Live checks and saved investigations require an internet connection.</p>
+    <OfflineLibrary />
     {standalone ? <p role="status">Installed app</p> : <>
       {prompt && prompt !== used && <button type="button" className="rounded-lg bg-violet-700 px-4 py-2 text-sm font-medium text-white" onClick={() => install(prompt)}>Install ThreatLens</button>}
       <p className="text-sm text-zinc-400">Use Install app in your browser menu when available. On iPhone or iPad, open Safari and choose Share → Add to Home Screen.</p>

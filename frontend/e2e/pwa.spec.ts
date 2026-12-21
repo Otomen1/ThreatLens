@@ -27,10 +27,16 @@ test("offline fallback serves documents only and never saves private responses",
     await navigator.serviceWorker.ready;
   });
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await page.evaluate(()=>localStorage.setItem("threatlens.offline.news.v1",JSON.stringify([
+    {id:"sample",title:"Saved report",source:"Sample",published:"2026-01-01",summary:"<img> Public excerpt"}
+  ])));
   await context.setOffline(true);
   const response = await page.goto("/workspace?offline=1");
   expect(response?.status()).toBe(503);
   await expect(page.getByRole("heading", { name: "Unable to connect" })).toBeVisible();
+  await page.getByText("Saved report").click();
+  await expect(page.getByText(/<img> Public excerpt/)).toBeVisible();
+  await expect(page.locator("#stories img")).toHaveCount(0);
   expect(await page.evaluate(async () => caches.keys())).toEqual([]);
   await context.setOffline(false);
   await page.getByRole("link", { name: "Try again" }).click();

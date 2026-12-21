@@ -1,5 +1,7 @@
 "use client";
 
+import { useToast } from "../ui/ToastProvider";
+import { markFeedReadMany } from "@/lib/feedDisplay";
 import { useReadingList } from "./Reader";
 import { useAppearance, useMobileDaybreak } from "@/components/Appearance";
 import { MobileSheet } from "../ui/MobileSheet";
@@ -19,18 +21,24 @@ import { FeedBadge, FeedSeverityBadge } from "./FeedBadge";
 export function NewsTable({ title, items, total, offset = 0, rowSelection, showRegion = true, featured = false }: { featured?: boolean; title: string; items: FeedItem[]; total: number; offset?: number; rowSelection?: FeedRowSelection; showRegion?: boolean }) {
   const { display, reading } = useFeedDisplay();
   const show = (key: string) => !display.hidden.news?.includes(key);
+  const {notify} = useToast();
+  function markOne(id: string) {
+    try { markFeedReadMany("news",[id]); notify("Marked as read."); }
+    catch { notify("Unable to save reading state.","error"); }
+  }
   const {remember} = useReadingList();
   const day = useAppearance() === "daybreak";
   const mobile = useMobileDaybreak();
   const bookmark = useRowBookmarks("news", day);
   if (day) return <section className="story-list" data-featured={featured && !mobile} role="table" aria-label={title}>
     {!items.length && <p className="p-6 text-sm">No matching reports yet.</p>}
-    {items.map((item, index) => <article key={item.id} role="row" data-density={display.density}>
+    {items.map((item, index) => <article data-story={mobile ? item.id : undefined} key={item.id} role="row" data-density={display.density}>
       <div role="cell">{mobile ? <MobileSheet hold title="Story actions" className="phone-art" label={"Actions for " + item.title} trigger={<TopicArt item={item} />}>
         <p className="mb-4 font-semibold">{item.title}</p>
         <div className="flex flex-wrap gap-2">
           <CopyButton value={item.url} label="Copy source link" className="feed-control" />
           <CopyButton value={item.title} label="Copy headline" className="feed-control" />
+          <button data-mark-one className="feed-control" onClick={() => markOne(item.id)}>Mark read</button>
           {bookmark(item)}
         </div>
       </MobileSheet> : <TopicArt item={item} />}</div>
@@ -43,7 +51,7 @@ export function NewsTable({ title, items, total, offset = 0, rowSelection, showR
           {showRegion && <span>{NEWS_REGION_DETAILS[item.region].label}</span>}
           {show("severity") && item.severity && <FeedSeverityBadge severity={item.severity} />}
         </div>
-        <Link onNavigate={() => remember(items.map(story => story.id))} className="story-title" data-read={reading.has("news:" + item.id)} href={"/threat-feed/" + encodeURIComponent(item.id)}>
+        <Link onNavigate={() => remember(items.map(story => story.id), items.map(story => story.title))} className="story-title" data-read={reading.has("news:" + item.id)} href={"/threat-feed/" + encodeURIComponent(item.id)}>
           <ReadDot kind="news" id={item.id} />{item.title}
         </Link>
         {mobile && show("category") && <span className="story-topic" data-topic={item.topic}>{item.topic.replaceAll("_", " ")}</span>}

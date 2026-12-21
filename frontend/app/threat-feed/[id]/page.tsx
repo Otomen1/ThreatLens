@@ -1,5 +1,6 @@
 "use client";
 
+import { ReadingActions } from "@/components/threat-feed/ReadingActions";
 import { ReaderControls } from "@/components/threat-feed/Reader";
 import { TopicArt } from "@/components/threat-feed/TopicArt";
 import { useAppearance } from "@/components/Appearance";
@@ -37,7 +38,7 @@ export default function ThreatFeedDetailPage() {
         <div className="mb-3 flex flex-wrap gap-2"><FeedBadge>{item.topic.replaceAll("_", " ")}</FeedBadge><FeedSeverityBadge severity={item.severity ?? null} /></div>
         <h1>{item.title}</h1>
         <p className="mt-3 text-sm text-zinc-400">{item.source_name} · <FeedDate value={item.published_at} /></p>
-        <div className="feed-detail-actions"><a href={item.url} target="_blank" rel="noreferrer" className="feed-control feed-control-primary">Read at publisher ↗</a><BookmarkButton kind="news" id={id} title={item.title} /></div>
+        <div className="feed-detail-actions"><a href={item.url} target="_blank" rel="noreferrer" className="feed-control feed-control-primary">Read at publisher ↗</a><ReadingActions title={item.title} story={{id:item.id,title:item.title,source:item.source_name,summary:item.summary,published:item.published_at}} /><BookmarkButton kind="news" id={id} title={item.title} /></div>
       </header>
       <div className="feed-detail-grid">
         <div className="feed-detail-body">

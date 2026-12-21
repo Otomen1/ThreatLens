@@ -294,10 +294,11 @@ test("Daybreak phone gestures preserve manual collection and provide visible alt
   await page.goto("/threat-feed");
   const stories = page.locator(".story-list").first();
   await expect(stories).toBeVisible();
-  const swipe = (dx: number, dy: number) => page.locator("main:visible").first().evaluate((el, delta) => {
+  const swipe = (dx: number, dy: number, target="main:visible") => page.locator(target).first().evaluate((el, delta) => {
     const point = (x:number,y:number) => new Touch({ identifier:1, target:el, clientX:x, clientY:y });
     const from = point(190,270), to = point(190 + delta.dx,270 + delta.dy);
     el.dispatchEvent(new TouchEvent("touchstart",{bubbles:true,touches:[from]}));
+    el.dispatchEvent(new TouchEvent("touchmove",{bubbles:true,touches:[to]}));
     el.dispatchEvent(new TouchEvent("touchend",{bubbles:true,changedTouches:[to]}));
   }, {dx,dy});
   await stories.locator(".phone-art").first().click();
@@ -305,6 +306,10 @@ test("Daybreak phone gestures preserve manual collection and provide visible alt
   await page.keyboard.press("Escape");
   await page.evaluate(() => window.scrollTo(0,0));
   const before = requests.filter(x => x.endsWith("/home")).length;
+  await swipe(-110,0,"article[data-story]");
+  await expect(stories.locator(".story-actions .story-save").first()).toHaveAttribute("aria-pressed","true");
+  await swipe(110,0,"article[data-story]");
+  await expect(stories.locator(".story-title").first()).toHaveAttribute("data-read","true");
   await swipe(0,120);
   await expect.poll(() => requests.filter(x => x.endsWith("/home")).length).toBeGreaterThan(before);
   expect(requests.some(x => x.endsWith("/refresh"))).toBe(false);

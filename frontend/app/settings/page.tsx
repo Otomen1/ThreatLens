@@ -8,6 +8,7 @@ import { downloadBackup, getBackupHistory, restoreBackup, testBackup, validateBa
 import { getFeedSources, type FeedSource } from "@/lib/api/threatFeed";
 import { getIocSources, type IocSource } from "@/lib/api/iocReports";
 import { useToast } from "@/components/ui/ToastProvider";
+import { PhonePreferences } from "@/components/experience/PhonePreferences";
 import { InstallApp } from "@/components/InstallApp";
 import { AppearancePicker } from "@/components/Appearance";
 import { ExperienceSettings } from "@/components/experience/ExperienceSettings";
@@ -143,6 +144,7 @@ export default function SettingsPage() {
           <AppearancePicker settings />
         </section>
         <InstallApp />
+        {mobile && <PhonePreferences />}
         <ExperienceSettings />
         <div id="privacy"><PrivateLocalDataControls /></div>
         <section id="backups" data-focus="backup" tabIndex={-1} className="space-y-5 rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
