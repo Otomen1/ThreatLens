@@ -28,7 +28,7 @@ export function Interests({active,select,values,save,sources}:{
         <SheetGrip/>
         <button className="float-right" aria-label="Close interests" onClick={()=>modal.current?.close()}>✕</button>
         <h2 id="interest-title">Your interests</h2>
-        <p>Choose what comes first among recent stories. All stories remain in Latest.</p>
+        <p>Rank up to 30 recent stories and show the top ten. All stories remain in Latest.</p>
         <fieldset><legend>Regions</legend>{NEWS_REGIONS.map(key=>choice(key,NEWS_REGION_DETAILS[key].label))}</fieldset>
         <fieldset><legend>Topics</legend>{NEWS_TOPICS.map(key=>choice(key,key.replaceAll("_"," ")))}</fieldset>
         <fieldset><legend>Vulnerability mentions</legend>{extraTopics.map((key,i)=>choice(key,["CVEs","Zero-days","Known exploited"][i]))}</fieldset>
@@ -45,11 +45,11 @@ export function Interests({active,select,values,save,sources}:{
   </div>;
 }
 
-export function Coverage({item,pool}:{item:FeedItem;pool:FeedItem[]}) {
+export function Coverage({item,pool,expanded=false}:{expanded?:boolean;item:FeedItem;pool:FeedItem[]}) {
   const matches=coverage(item,pool);
   if(!matches.length) return null;
-  return <details className="story-links">
-    <summary>{1+new Set(matches.map(m=>m.other.source_id)).size} sources</summary>
+  return <details open={expanded||undefined} className="story-links">
+    <summary>{expanded && "Related coverage · "}{1+new Set(matches.map(m=>m.other.source_id)).size} sources</summary>
     <p>Shared references alone don’t establish a common campaign.</p>
     {matches.map(({other,reason})=><Link key={other.id} href={"/threat-feed/"+encodeURIComponent(other.id)}>
       <b>{other.source_name} · {reason}</b><br/>{other.title}

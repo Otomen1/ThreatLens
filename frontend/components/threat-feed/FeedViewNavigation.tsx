@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { DayIcon } from "@/components/DaybreakNav";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAppearance, useMobileDaybreak } from "@/components/Appearance";
 
@@ -10,6 +11,8 @@ export function FeedViewNavigation({ selected, headerRef }: {
   selected: string | null;
   headerRef: RefObject<HTMLElement | null>;
 }) {
+  const router=useRouter();
+  const visits=useRef(new Map<string,{path:string;y:number}>());
   const slotRef = useRef<HTMLDivElement>(null);
   const appearance = useAppearance();
   const mobile = useMobileDaybreak();
@@ -63,6 +66,19 @@ export function FeedViewNavigation({ selected, headerRef }: {
         aria-current={selected === tab ? "page" : undefined}
         className={`rounded-lg px-3 py-2 text-sm capitalize focus-visible:outline focus-visible:outline-sky-400 ${selected === tab ? "bg-zinc-800 text-white" : "text-zinc-400 hover:bg-zinc-900"}`}
         aria-label={mobile && tab === "vulnerabilities" ? "Vulnerabilities" : mobile && tab === "poc" ? "PoC & Tools" : undefined}
+        onNavigate={event=>{
+          if(!selected || selected===tab || location.pathname!=="/threat-feed" || location.search.includes("view=")) return;
+          if(selected!=="poc"){
+            const query=new URLSearchParams(location.search);
+            query.set("tab",selected);
+            visits.current.set(selected,{path:location.pathname+"?"+query,y:scrollY});
+          }
+          const prior=visits.current.get(tab);
+          if(!prior) return;
+          event.preventDefault();
+          window.dispatchEvent(new CustomEvent("feed:resume",{detail:{tab,y:prior.y}}));
+          router.push(prior.path,{scroll:false});
+        }}
         href={`/threat-feed?tab=${tab}`}>{appearance === "daybreak" && <DayIcon name={({news:"feed", vulnerabilities:"shield",poc:"tools",iocs:"list"} as const)[tab]}/>}{mobile && tab === "poc" ? "Tools" : mobile && tab === "vulnerabilities" ? "CVEs" : tab === "poc" ? "PoC & Tools" : tab === "iocs" ? (mobile ? "IOCs" : "IOC Reports") : tab === "news" ? "News" : "Vulnerabilities"}</Link>)}
     </nav>
   </div>;

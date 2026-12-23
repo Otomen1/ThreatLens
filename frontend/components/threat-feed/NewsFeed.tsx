@@ -4,7 +4,9 @@ import { refreshBadge } from "@/lib/phone";
 import { useAppearance, useMobileDaybreak } from "@/components/Appearance";
 import { NewsSidebar, CollectionTime } from "./DaybreakFeed";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { SplitReader } from "./SplitReader";
+import { markFeedRead } from "@/lib/feedDisplay";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useFeedParams, useFeedReady } from "./FeedPanelContext";
 import { NewsTable } from "./NewsTable";
@@ -184,9 +186,30 @@ export default function NewsFeed({ region }: { region?: FeedRegion }) {
   const personal = !paginated && params.get("priority")==="personal" && !!values.length;
   const pool = home ? NEWS_REGIONS.flatMap(r=>home.sections[r].items) : allItems;
   const sources = home?.source_options?.length ? home.source_options : [...new Map(pool.map(i=>[i.source_id,{id:i.source_id,name:i.source_name}])).values()];
-  const ordered = personal ? personalize(allItems,values) : day && !paginated && reverse ? [...allItems].reverse() : allItems;
+  const candidates = [...new Map(pool.map(item=>[item.id,item])).values()]
+    .sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at)||b.id.localeCompare(a.id));
+  const ordered = personal ? personalize(reverse?[...candidates].reverse():candidates,values).slice(0,10)
+    : day && !paginated && reverse ? [...allItems].reverse() : allItems;
+  const [reading,setReading]=useState("");
+  const trigger=useRef<HTMLElement|null>(null);
+  const close=useCallback(()=>{
+    setReading("");
+    trigger.current?.focus({preventScroll:true});
+  },[]);
+  useEffect(()=>{
+    const wide=matchMedia("(min-width:1160px)");
+    const onResize=()=>{if(!wide.matches)setReading("");};
+    wide.addEventListener("change",onResize);
+    return ()=>wide.removeEventListener("change",onResize);
+  },[]);
+  const read=(id:string,element:HTMLElement)=>{
+    trigger.current=element;
+    markFeedRead("news",id);
+    setReading(id);
+  };
   const limited = day && !paginated && ordered.length > 5 && !expanded;
   const items = limited ? ordered.slice(0, 5) : ordered;
+  const article=day&&!paginated && items.find(item=>item.id===reading);
   const total = paginated ? listing?.total ?? 0 : home ? NEWS_REGIONS.reduce((count, value) => count + home.sections[value].total, 0) : 0;
   const displayedPage = listing?.page ?? page;
   const selection = useFeedSelection(viewKey + (personal ? JSON.stringify(values) : "") + (day && !paginated && reverse ? ":reversed" : ""), items);
@@ -198,8 +221,9 @@ export default function NewsFeed({ region }: { region?: FeedRegion }) {
     {!ready && slow && <p role="status" className="text-sm text-zinc-400">Loading is taking longer than usual. This read will stop after 12 seconds.</p>}
     {!ready ? loading ? day ? <SearchLoading label="Loading stories…" /> : <FeedSkeleton regional={paginated} /> : <div role="alert" className="rounded-xl border border-zinc-800 p-6 text-sm text-zinc-400"><p>{status}</p><button onClick={() => void load()} className="mt-3 rounded-lg border border-zinc-700 px-3 py-2">Retry loading feed</button></div> : <>
       {!day && home && <FeedStats label="News activity" items={[{ label: "New in 24 hours", value: Object.values(home.summary.regions).reduce((sum, value) => sum + value.recent, 0) }, { label: "Source-reported entities", value: home.summary.new_iocs }, { label: "Last refresh", value: home.summary.last_refreshed_at ? <FeedDate value={home.summary.last_refreshed_at} relative /> : "Not refreshed yet", compact: true }]} />}
-      <div className={day && home ? "story-layout" : undefined}>
+      <div className={day && home ? article?"story-layout split-open":"story-layout" : undefined}>
       <section className="space-y-4" aria-label="News listing">
+        {home && home.summary.source_errors>0 && <FeedNotice warning>{home.summary.source_errors} sources reported errors. Saved stories remain available. Open collection coverage for details.</FeedNotice>}
         {home && !paginated && <FeedBrief refresh={home.summary.last_refreshed_at ?? undefined} />}
         <FeedToolbar table="news" region={region} actions={actions} mobileQuick={<>{day && home && !paginated && <div className="day-regions">
           <Link className="phone-all" aria-current="page" href={newsHref(undefined, params)}>All</Link>
@@ -209,9 +233,9 @@ export default function NewsFeed({ region }: { region?: FeedRegion }) {
               {!mobile && <b>{home.sections[key].total}</b>}
             </Link>)}
         </div>}</>} quick={day && <>
-          {!paginated && <><h2 className="mr-auto">Latest stories</h2>
-            <select aria-label="Sort latest ten stories" value={reverse ? "oldest" : "newest"} onChange={event => update("order", event.target.value)} className="feed-control">
-              <option value="newest">Newest first</option><option value="oldest">Oldest of latest 10</option>
+          {!paginated && <><h2 className="mr-auto">{personal?"For you":"Latest stories"}</h2>
+            <select aria-label={personal?"Sort matching stories":"Sort latest ten stories"} value={reverse ? "oldest" : "newest"} onChange={event => update("order", event.target.value)} className="feed-control">
+              <option value="newest">Newest first</option><option value="oldest">{personal?"Oldest first within matches":"Oldest of latest 10"}</option>
             </select></>}
           <NewsRange hours={hours} update={update} />
         </>}><NewsFilters query={query} topic={topic} source={source} sources={home?.source_options ?? listing?.source_options ?? []} hours={hours} update={update} /></FeedToolbar>
@@ -226,10 +250,10 @@ export default function NewsFeed({ region }: { region?: FeedRegion }) {
           <FeedBulkActions key={viewKey} kind="news" items={items} selection={selection} disabled={selectionPaused} />
           {day && home && <CollectionTime value={home.summary.last_refreshed_at} />}
         </div>
-        <NewsTable pool={pool} key={personal?"personal":"latest"} featured={day && !paginated && !reverse && items.length > 0} title={title} items={items} total={total} showRegion={!region} offset={paginated ? (displayedPage - 1) * NEWS_PAGE_SIZE : 0} rowSelection={{ selection, disabled: selectionPaused }} />
+        <NewsTable readingId={article?article.id:undefined} onRead={day&&!paginated?read:undefined} pool={pool} key={personal?"personal":"latest"} featured={day && !article && !paginated && !reverse && items.length > 0} title={title} items={items} total={total} showRegion={!region} offset={paginated ? (displayedPage - 1) * NEWS_PAGE_SIZE : 0} rowSelection={{ selection, disabled: selectionPaused }} />
         {limited && <button className="story-more" onClick={() => update("stories", "10")}>Show {ordered.length - 5} more ↓</button>}
       </section>
-      {day && home && <NewsSidebar home={home} params={params} categories={categories} hours={hours} />}
+      {article ? <SplitReader key={article.id} item={article} pool={pool} close={close}/> : day && home && <NewsSidebar home={home} params={params} categories={categories} hours={hours} />}
       </div>
       {home && !day && <section aria-labelledby="browse-news-regions" className="space-y-3"><h2 id="browse-news-regions" className="text-lg font-semibold">Browse by region</h2><div className="grid gap-3 md:grid-cols-3">{NEWS_REGIONS.map((value) => <Link key={value} href={newsHref(value, params)} className="group rounded-xl border border-zinc-800 bg-zinc-900 p-5 transition-colors hover:border-sky-500/50 focus-visible:outline focus-visible:outline-sky-400"><div className="flex items-center justify-between gap-3"><h3 className="font-medium"><span aria-hidden="true" className="mr-2 text-sky-400">{NEWS_REGION_DETAILS[value].icon}</span>{NEWS_REGION_DETAILS[value].label}</h3><span aria-hidden="true" className="text-sky-400">→</span></div><p className="mt-2 text-xs text-zinc-400">{home.sections[value].total} matching reports</p><p className="mt-3 text-xs text-sky-300">Browse news</p></Link>)}</div></section>}
       {paginated && <nav aria-label={category ? "Category news pagination" : "Regional news pagination"} className="feed-pagination"><button className="feed-control" disabled={page <= 1 || loading} onClick={() => update("page", String(page - 1))}>Previous</button><span>Page {page} of {Math.max(1, Math.ceil(total / NEWS_PAGE_SIZE))}</span><button className="feed-control" disabled={page * NEWS_PAGE_SIZE >= total || loading} onClick={() => update("page", String(page + 1))}>Next</button></nav>}

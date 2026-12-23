@@ -20,7 +20,7 @@ import { PreviewButton } from "./FeedPreview";
 import { FeedRowCheckbox, type FeedRowSelection } from "./FeedBulkActions";
 import { FeedBadge, FeedSeverityBadge } from "./FeedBadge";
 
-export function NewsTable({ title, items, pool = items, total, offset = 0, rowSelection, showRegion = true, featured = false }: { pool?: FeedItem[]; featured?: boolean; title: string; items: FeedItem[]; total: number; offset?: number; rowSelection?: FeedRowSelection; showRegion?: boolean }) {
+export function NewsTable({ onRead,readingId,title, items, pool = items, total, offset = 0, rowSelection, showRegion = true, featured = false }: { onRead?:(id:string,trigger:HTMLElement)=>void; readingId?:string; pool?: FeedItem[]; featured?: boolean; title: string; items: FeedItem[]; total: number; offset?: number; rowSelection?: FeedRowSelection; showRegion?: boolean }) {
   const { display, reading } = useFeedDisplay();
   const show = (key: string) => !display.hidden.news?.includes(key);
   const {notify} = useToast();
@@ -34,7 +34,7 @@ export function NewsTable({ title, items, pool = items, total, offset = 0, rowSe
   const bookmark = useRowBookmarks("news", day);
   if (day) return <section className="story-list" data-featured={featured && !mobile} role="table" aria-label={title}>
     {!items.length && <p className="p-6 text-sm">No matching reports yet.</p>}
-    {items.map((item, index) => <article data-story={mobile ? item.id : undefined} key={item.id} role="row" data-density={display.density}>
+    {items.map((item, index) => <article data-reading={item.id===readingId} data-story={mobile ? item.id : undefined} key={item.id} role="row" data-density={display.density}>
       <div role="cell">{mobile ? <MobileSheet hold title="Story actions" className="phone-art" label={"Actions for " + item.title} trigger={<TopicArt item={item} />}>
         <p className="mb-4 font-semibold">{item.title}</p>
         <div className="flex flex-wrap gap-2">
@@ -56,6 +56,7 @@ export function NewsTable({ title, items, pool = items, total, offset = 0, rowSe
         <Link onNavigate={() => remember(items.map(story => story.id), items.map(story => story.title))} className="story-title" data-read={reading.has("news:" + item.id)} href={"/threat-feed/" + encodeURIComponent(item.id)}>
           <ReadDot kind="news" id={item.id} />{item.title}
         </Link>
+        {onRead && <button className="beside" aria-pressed={readingId===item.id} onClick={e=>onRead(item.id,e.currentTarget)}>{readingId===item.id?"Reading":"Read beside list"} <span aria-hidden>↗</span></button>}
         {mobile && show("category") && <span className="story-topic" data-topic={item.topic}>{item.topic.replaceAll("_", " ")}</span>}
         <TargetingBadge evidence={item.targeting_evidence} /><Coverage item={item} pool={pool}/>
       </div>

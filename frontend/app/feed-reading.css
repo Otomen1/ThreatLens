@@ -1,0 +1,59 @@
+.beside,.report-folder,.score-summary {display:none}
+.report-jumps {display:flex;gap:16px;font-size:14px;font-weight:600}
+.report-jumps a {padding:12px}
+.indicator-group {text-transform:capitalize;font-size:15px;font-weight:650;margin:18px 0 10px}
+.ioc-story :is(#changes,#indicators) {scroll-margin-top:160px}
+[data-appearance=daybreak] {
+  & .report-jumps {background:var(--rail);border-radius:16px;gap:4px;padding:4px}
+  & .report-jumps a {flex:1;text-align:center;border-radius:12px;color:var(--purple)}
+  & .report-jumps a:hover, & .report-jumps a:focus-visible {background:var(--surface)}
+  & .report-folder {display:block;flex:none;color:var(--purple);background:var(--wash);padding:7px;border-radius:11px}
+  & .feed-table [role=row]:nth-child(3n) .report-folder {color:light-dark(#1e765c,#70deb0);background:light-dark(#dcf6ec,#163728)}
+  & .score-summary {display:block;background:var(--wash);border-radius:18px;padding:16px;margin-top:18px}
+  & .score-summary[data-level=critical] {background:light-dark(#fff0ea,#43242a)}
+  & .score-summary[data-level=critical] svg {color:light-dark(#b53229,#ff988b)}
+  & .score-line {display:flex;align-items:center;gap:14px;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:12px}
+  & .score-line strong {text-transform:capitalize;font-size:19px}
+  & .score-line p {font-size:14px}
+  & .score-summary dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center;font-size:13px}
+  & .score-summary dt {font-weight:650}
+  & .score-summary dd {margin:4px 0 0}
+  & .ioc-story .copy-primary {background:var(--action);color:#fff}
+  & .ioc-story [role=rowgroup] [role=row] {border-color:var(--line);background:var(--surface);padding:12px;border-radius:14px}
+  & .story-list article[data-reading=true] {background:var(--wash);border-radius:14px}
+  & .story-list .beside {font-size:13px;min-height:32px;font-weight:600;color:var(--purple)}
+  & .split-reader {background:var(--surface);padding:22px;border-radius:20px;border:1px solid var(--line);overflow-wrap:anywhere;position:sticky;top:var(--reader-top,170px);max-height:calc(100dvh - 190px);overflow-y:auto;overscroll-behavior:contain}
+  & .split-reader header {display:flex;align-items:center;justify-content:space-between;gap:8px;text-transform:uppercase;letter-spacing:.05em;font-size:12px;font-weight:650;color:var(--purple)}
+  & .split-reader header button {font-size:24px;width:40px;height:40px}
+  & .split-reader h2 {font-size:clamp(23px,2vw,32px);letter-spacing:-.035em;font-weight:700;line-height:1.16;margin:12px 0}
+  & .split-reader h3 {font-size:19px;font-weight:650;margin:14px 0 8px}
+  & .split-reader p {line-height:1.65;margin-bottom:16px}
+  & .split-reader .reader-art {display:grid;place-items:center;height:156px;background:var(--wash);border-radius:16px;margin-top:16px}
+  & .reader-art .topic-art {width:144px;height:144px;object-fit:contain;border-radius:20px}
+  & .split-reader .story-links {margin:20px 0}
+  & .split-reader .story-links summary {font-size:16px;margin-bottom:10px}
+  & .split-reader .story-links a {border-top:1px solid var(--line)}
+  & .feed-detail-panel p {line-height:1.72;max-width:74ch}
+  @media (min-width:1160px) {
+    & .story-list .beside {display:block}
+    & .story-layout.split-open {grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:18px}
+    & .split-open .story-list article {display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px 14px;padding:14px}
+    & .split-open .story-list article .story-actions {grid-column:2;justify-self:end;display:flex}
+    & .split-open .story-list article .topic-art {height:68px;width:68px}
+    & .split-open .story-title {font-size:16px}
+  }
+  @media (max-width:760px) {
+    & .vulnerability-list tbody tr {padding:16px;gap:6px}
+    & .vulnerability-list td[data-field] {line-height:1.5}
+    & .vulnerability-list td[data-field=Severity] {font-weight:600}
+    & .vulnerability-list td[data-field=Severity] p {margin:0}
+    & .vulnerability-list td[data-field=Severity][data-level=critical] {color:light-dark(#a7302a,#ffac99)}
+    & .feed-table[data-reports=true] [role=row] {gap:7px}
+    & .feed-table[data-reports=true] .feed-row-title {gap:8px;align-items:flex-start}
+    & .ioc-story [role=rowgroup] [role=row] {display:grid;grid-template-columns:24px 1fr;gap:8px}
+    & .ioc-story [role=rowgroup] [role=cell]:nth-child(n+3) {grid-column:1/-1}
+    & .ioc-story [role=rowgroup] [role=cell]:last-child {justify-content:flex-end}
+    & .score-summary {padding:12px}
+    & .score-summary dl {font-size:12px}
+  }
+}

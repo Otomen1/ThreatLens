@@ -19,6 +19,7 @@ function HighlightsLine({value}:{value:Highlights}) {
 export function FeedBrief({refresh}:{refresh?:string}) {
   const visit = useRef<FeedVisit | null>(null);
   const [data, setData] = useState<FeedActivity | null>(null);
+  const [compact,setCompact]=useState(false);
   const [attempt, setAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -51,11 +52,12 @@ export function FeedBrief({refresh}:{refresh?:string}) {
   const count = data?.since ? ACTIVITY_KINDS.reduce((sum,k)=>sum+data.groups[k].total,0) : 0;
   return <section aria-labelledby="feed-visit-heading" className="feed-brief rounded-xl border border-zinc-800 bg-zinc-900/40 px-4 py-3">
     {daily && <div className="daily-head">
-      <svg aria-hidden="true" viewBox="0 0 96 60" width="80" height="50"><g stroke="#f79055" strokeWidth="3" strokeLinecap="round">{[-72,-36,0,36,72].map(a=><path key={a} transform={"rotate("+a+" 48 48)"} d="M48 7v7"/>)}</g><circle cx="48" cy="48" r="24" fill="#ffba89"/><path d="M0 42Q18 29 45 43T96 36V60H0" fill="#b79bf4"/><path d="M0 51Q35 54 60 44T96 45V60H0" fill="#8150d7"/></svg>
-      <h2>Daily briefing</h2>
+      <svg style={compact?{display:"none"}:undefined} aria-hidden="true" viewBox="0 0 96 60" width="80" height="50"><g stroke="#f79055" strokeWidth="3" strokeLinecap="round">{[-72,-36,0,36,72].map(a=><path key={a} transform={"rotate("+a+" 48 48)"} d="M48 7v7"/>)}</g><circle cx="48" cy="48" r="24" fill="#ffba89"/><path d="M0 42Q18 29 45 43T96 36V60H0" fill="#b79bf4"/><path d="M0 51Q35 54 60 44T96 45V60H0" fill="#8150d7"/></svg>
+      <h2><button type="button" aria-expanded={!compact} onClick={()=>setCompact(v=>!v)}>Daily briefing <span aria-hidden>{compact?"⌄":"⌃"}</span></button></h2>
+      <div hidden={compact}>
       <small>Last 24 hours{data && " · Checked "+new Date(data.generated_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</small>
       {topics.length ? <p>{topics.length>1 && topics[0][1]===topics[1][1] ? "Joint leaders" : "Top topic"} · {topics.filter(t=>t[1]===topics[0][1]).map(t=>t[0].replaceAll("_"," ")).join(", ")} ({topics[0][1]})</p> : <p>No recent news in stored coverage.</p>}
-        <HighlightsLine value={daily}/>
+        <HighlightsLine value={daily}/></div>
     </div>}
     <div className="flex flex-wrap items-center gap-3"><header className="flex flex-wrap items-center gap-x-5 gap-y-2"><h2 id="feed-visit-heading" className="text-sm font-semibold">Since your last visit</h2>
       {data?.since && <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400">{ACTIVITY_KINDS.map((kind) => <span key={kind} aria-label={`${groups[kind].label}: ${data.groups[kind].total}`}>{kind === "news" ? "News" : kind === "vulnerability" ? "Vulnerabilities" : "IOC reports"} <strong className="ml-1 tabular-nums text-zinc-100">{data.groups[kind].total}</strong></span>)}</div>}

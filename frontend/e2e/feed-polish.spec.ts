@@ -328,3 +328,36 @@ test("Daybreak phone gestures preserve manual collection and provide visible alt
   await expect(stories).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("desktop reading pane follows story selection and closes without leaving the list",async({page})=>{
+  await page.setViewportSize({width:1440,height:920});
+  await page.addInitScript(()=>localStorage.setItem("threatlens:appearance:v1","daybreak"));
+  const {errors}=await fixtures(page);
+  await page.goto("/threat-feed");
+  const open=page.locator(".story-list .beside");
+  await open.first().click();
+  const pane=page.getByRole("complementary",{name:"Reading pane"});
+  await expect(pane).toBeVisible();
+  await expect(pane.getByRole("heading",{name:title})).toBeVisible();
+  await open.nth(1).click();
+  await expect(pane.getByText("Open full details")).toHaveAttribute("href",await page.locator(".story-title").nth(1).getAttribute("href") as string);
+  await page.keyboard.press("Escape");
+  await expect(pane).toHaveCount(0);
+  await expect(open.nth(1)).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("Daybreak tabs restore expanded list, sort and reading position", async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem("threatlens:appearance:v1","daybreak"));
+  await fixtures(page);
+  await page.goto("/threat-feed?stories=10&order=oldest");
+  await expect(page.locator(".story-title")).toHaveCount(10);
+  await page.evaluate(()=>scrollTo(0,420));
+  const tabs=page.getByRole("navigation",{name:"Threat Feed views"});
+  await tabs.getByRole("link",{name:"Vulnerabilities"}).evaluate(el=>(el as HTMLElement).click());
+  await expect(page).toHaveURL(/tab=vulnerabilities/);
+  await tabs.getByRole("link",{name:"News"}).click();
+  await expect(page.getByLabel("Sort latest ten stories")).toHaveValue("oldest");
+  await expect(page.locator(".story-title")).toHaveCount(10);
+  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(300);
+});

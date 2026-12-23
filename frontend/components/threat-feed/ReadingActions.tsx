@@ -3,13 +3,13 @@ import { useEffect, useState } from "react";
 import { useToast } from "../ui/ToastProvider";
 import { offlineKey, offlineStories, toggleOffline, type OfflineStory } from "@/lib/offlineReading";
 
-export function ReadingActions({title,story}:{title:string;story?:OfflineStory}) {
+export function ReadingActions({title,story,path}:{title:string;path?:string;story?:OfflineStory}) {
   const {notify}=useToast();
   const [saved,setSaved]=useState(false);
   const id=story?.id;
   useEffect(()=>{ if(id) setSaved(offlineStories().some(s=>s.id===id)); },[id]);
   async function share(){
-    const url=location.origin+location.pathname;
+    const url=location.origin+(path??location.pathname);
     try {
       if(navigator.share) await navigator.share({title,url});
       else {await navigator.clipboard.writeText(url);notify("Public link copied.");}

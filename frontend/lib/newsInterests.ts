@@ -31,13 +31,24 @@ export function personalize(items:FeedItem[], interests:string[]) {
   }).sort((a,b)=>b.score-a.score).map(x=>x.item);
 }
 
+function articleKey(raw:string) {
+  try {
+    const url=new URL(raw);
+    if(!/^https?:$/.test(url.protocol)||url.username||url.password) return "";
+    for(const key of [...url.searchParams.keys()]) if(/^utm_|^(fbclid|gclid)$/i.test(key)) url.searchParams.delete(key);
+    if(url.pathname==="/"&&!url.search) return "";
+    return url.href;
+  } catch {return "";}
+}
+
 // Direct comparisons only. A shared CVE is related coverage, never a campaign verdict.
 export function coverage(item:FeedItem, pool:FeedItem[]) {
   const own=refs(item);
+  const key=articleKey(item.url);
   return pool.flatMap(other=>{
     if(item.source_id===other.source_id || item.id===other.id) return [];
     const match=[...refs(other)].find(id=>own.has(id));
-    const reason=match || (item.url && item.url===other.url ? "Same source link" : "");
+    const reason=match || (key && key===articleKey(other.url) ? "Same source link" : "");
     return reason ? [{other,reason}] : [];
   });
 }

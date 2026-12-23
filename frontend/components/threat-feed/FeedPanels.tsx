@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useRef, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { FeedParamsContext, FeedReadyContext, type FeedTab } from "./FeedPanelContext";
 import NewsFeed from "./NewsFeed";
@@ -25,6 +25,21 @@ export function FeedPanels({ selected, newsRegion }: { selected: FeedTab; newsRe
   useEffect(() => { setSnapshots((previous) => previous[selected] === key ? previous : { ...previous, [selected]: key }); }, [selected, key]);
   const immediate = useAppearance() === "daybreak" && (selected === "news" || selected === "vulnerabilities");
   const visible = immediate ? selected : readyTab;
+  const resume=useRef<{tab:string;y:number}|null>(null);
+  useEffect(()=>{
+    const remember=(e:Event)=>{resume.current=(e as CustomEvent).detail;};
+    window.addEventListener("feed:resume",remember);
+    return ()=>window.removeEventListener("feed:resume",remember);
+  },[]);
+  useEffect(()=>{
+    const target=resume.current;
+    if(!target || target.tab!==visible || visible!==selected) return;
+    const frame=requestAnimationFrame(()=>{
+      window.scrollTo({top:target.y,behavior:"instant"});
+      resume.current=null;
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[visible,selected]);
   const previous = visible !== selected;
   const tabs = new Set<FeedTab>([...Object.keys(snapshots) as FeedTab[], selected]);
   return <>
