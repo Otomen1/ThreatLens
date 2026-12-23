@@ -310,6 +310,11 @@ test("Daybreak phone gestures preserve manual collection and provide visible alt
   await expect(stories.locator(".story-actions .story-save").first()).toHaveAttribute("aria-pressed","true");
   await swipe(110,0,"article[data-story]");
   await expect(stories.locator(".story-title").first()).toHaveAttribute("data-read","true");
+  await page.getByRole("button",{name:"Undo",exact:true}).click();
+  await expect(stories.locator(".story-title").first()).toHaveAttribute("data-read","false");
+  await swipe(-110,0,"article[data-story]");
+  await page.getByRole("button",{name:"Undo",exact:true}).click();
+  await expect(stories.locator(".story-actions .story-save").first()).toHaveAttribute("aria-pressed","true");
   await swipe(0,120);
   await expect.poll(() => requests.filter(x => x.endsWith("/home")).length).toBeGreaterThan(before);
   expect(requests.some(x => x.endsWith("/refresh"))).toBe(false);

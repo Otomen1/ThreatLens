@@ -18,6 +18,8 @@ import { clearNewsRegionCache } from "@/lib/newsRegionCache";
 import { markRegionSeen } from "@/lib/threatFeedState";
 import { useFeedSelection } from "@/hooks/useFeedSelection";
 import { FeedBulkActions } from "./FeedBulkActions";
+import { Interests } from "./NewsPersonal";
+import { readInterests, personalize } from "@/lib/newsInterests";
 import { FeedBrief } from "./FeedBrief";
 import { FeedStats, FeedNotice, FeedRefreshHelp } from "./FeedUi";
 import { FeedDate } from "./FeedExperience";
@@ -177,12 +179,17 @@ export default function NewsFeed({ region }: { region?: FeedRegion }) {
   const expanded = params.get("stories") === "10";
   const reverse = params.get("order") === "oldest";
   const allItems = paginated ? listing?.items ?? [] : home ? latestNews(home) : [];
-  const ordered = day && !paginated && reverse ? [...allItems].reverse() : allItems;
+  const [values,setValues]=useState<string[]>([]);
+  useEffect(()=>{setValues(readInterests());},[]);
+  const personal = !paginated && params.get("priority")==="personal" && !!values.length;
+  const pool = home ? NEWS_REGIONS.flatMap(r=>home.sections[r].items) : allItems;
+  const sources = home?.source_options?.length ? home.source_options : [...new Map(pool.map(i=>[i.source_id,{id:i.source_id,name:i.source_name}])).values()];
+  const ordered = personal ? personalize(allItems,values) : day && !paginated && reverse ? [...allItems].reverse() : allItems;
   const limited = day && !paginated && ordered.length > 5 && !expanded;
   const items = limited ? ordered.slice(0, 5) : ordered;
   const total = paginated ? listing?.total ?? 0 : home ? NEWS_REGIONS.reduce((count, value) => count + home.sections[value].total, 0) : 0;
   const displayedPage = listing?.page ?? page;
-  const selection = useFeedSelection(viewKey + (day && !paginated && reverse ? ":reversed" : ""), items);
+  const selection = useFeedSelection(viewKey + (personal ? JSON.stringify(values) : "") + (day && !paginated && reverse ? ":reversed" : ""), items);
   const selectionPaused = loading || previousFilters;
   const actions = <><button data-reload-saved disabled={busy || loading} onClick={() => void load(true)} className="feed-control feed-control-primary">Reload saved data</button><button disabled={busy} onClick={() => void refresh()} className="feed-control">{busy ? "Refreshing sources…" : "Refresh sources"}</button></>;
   return <main data-list-ready={ready} className="feed-page min-h-screen px-4"><div className="mx-auto max-w-6xl space-y-5">
@@ -193,7 +200,7 @@ export default function NewsFeed({ region }: { region?: FeedRegion }) {
       {!day && home && <FeedStats label="News activity" items={[{ label: "New in 24 hours", value: Object.values(home.summary.regions).reduce((sum, value) => sum + value.recent, 0) }, { label: "Source-reported entities", value: home.summary.new_iocs }, { label: "Last refresh", value: home.summary.last_refreshed_at ? <FeedDate value={home.summary.last_refreshed_at} relative /> : "Not refreshed yet", compact: true }]} />}
       <div className={day && home ? "story-layout" : undefined}>
       <section className="space-y-4" aria-label="News listing">
-        {!day && home && <FeedBrief />}
+        {home && !paginated && <FeedBrief refresh={home.summary.last_refreshed_at ?? undefined} />}
         <FeedToolbar table="news" region={region} actions={actions} mobileQuick={<>{day && home && !paginated && <div className="day-regions">
           <Link className="phone-all" aria-current="page" href={newsHref(undefined, params)}>All</Link>
           {(mobile ? (["malaysia", "southeast_asia", "global"] as const) : NEWS_REGIONS).map(key =>
@@ -214,11 +221,12 @@ export default function NewsFeed({ region }: { region?: FeedRegion }) {
         <FeedNotice warning={/Could not|failed|timed out|cooling|rate-limited/.test(status)}>{status || previousFilters ? <>{previousFilters && "Previous filter results · "}{status}{slow && " This is taking longer than usual. Loading will stop after 12 seconds."}</> : null}</FeedNotice>
         {!loading && /Could not|timed out|rate-limited/.test(status) && <button className="rounded-lg border border-zinc-700 px-3 py-2 text-sm focus-visible:outline focus-visible:outline-sky-400" onClick={() => void load(true)}>Retry loading feed</button>}
         {!day && !paginated && categories}
+        {home && !paginated && <Interests active={personal} select={v=>update("priority",v?"personal":"")} values={values} save={setValues} sources={sources}/>}
         <div className={day ? "story-selection" : undefined}>
           <FeedBulkActions key={viewKey} kind="news" items={items} selection={selection} disabled={selectionPaused} />
           {day && home && <CollectionTime value={home.summary.last_refreshed_at} />}
         </div>
-        <NewsTable featured={day && !paginated && !reverse && items.length > 0} title={title} items={items} total={total} showRegion={!region} offset={paginated ? (displayedPage - 1) * NEWS_PAGE_SIZE : 0} rowSelection={{ selection, disabled: selectionPaused }} />
+        <NewsTable pool={pool} key={personal?"personal":"latest"} featured={day && !paginated && !reverse && items.length > 0} title={title} items={items} total={total} showRegion={!region} offset={paginated ? (displayedPage - 1) * NEWS_PAGE_SIZE : 0} rowSelection={{ selection, disabled: selectionPaused }} />
         {limited && <button className="story-more" onClick={() => update("stories", "10")}>Show {ordered.length - 5} more ↓</button>}
       </section>
       {day && home && <NewsSidebar home={home} params={params} categories={categories} hours={hours} />}

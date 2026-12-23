@@ -49,6 +49,7 @@ export function newsHref(region: FeedRegion | undefined, params: URLSearchParams
     if (value || (key === "home_filters" && value !== null)) next.set(key, value);
   }
   if (!region && !category) {
+    if (params.get("priority") === "personal") next.set("priority", "personal");
     if (params.get("stories") === "10") next.set("stories", "10");
     if (params.get("order") === "oldest") next.set("order", "oldest");
   }

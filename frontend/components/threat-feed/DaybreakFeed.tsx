@@ -1,5 +1,6 @@
 "use client";
 
+import { reversible } from "@/lib/feedUndo";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { savedFeed, saveFeedBookmark, type SavedKind } from "@/lib/feedBookmarks";
@@ -7,7 +8,7 @@ import { NEWS_REGIONS, NEWS_REGION_DETAILS, newsHref } from "@/lib/newsFeed";
 import type { FeedHomeResponse } from "@/lib/api/threatFeed";
 import { useToast } from "@/components/ui/ToastProvider";
 import { FeedDate } from "./FeedExperience";
-import { FeedBrief } from "./FeedBrief";
+
 import { FeedRefreshHelp } from "./FeedUi";
 
 // Read the shared bookmark list once per panel, rather than once per row.
@@ -31,8 +32,8 @@ export function useRowBookmarks(kind: SavedKind, enabled: boolean) {
     return <button type="button" className="story-save" aria-label={label} title={label} aria-pressed={active}
       onClick={() => {
         try {
-          const next = saveFeedBookmark(kind, id, title);
-          notify(next ? "Bookmark saved in this browser." : "Bookmark removed.");
+          const {value:next,undo} = reversible("saved",()=>saveFeedBookmark(kind, id, title));
+          notify(next ? "Bookmark saved in this browser." : "Bookmark removed.","success",next?undefined:undo);
         } catch { notify("Could not change the bookmark in this browser.", "error"); }
       }}>
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill={active ? "currentColor" : "none"}
@@ -67,7 +68,7 @@ export function NewsSidebar({ home, params, categories, hours }: {
       </Link>)}
     </section>
     {categories}
-    <FeedBrief />
+
   </aside>;
 }
 

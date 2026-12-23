@@ -14,6 +14,7 @@ from threatlens.threat_feed.models import (
     FeedTopic,
     FeedVulnerability,
     ThreatFeedItem,
+    VulnerabilityReport,
 )
 from threatlens.threat_feed.service import ThreatFeedService
 from threatlens.threat_feed.storage import FeedStorage
@@ -182,3 +183,37 @@ def test_public_activity_api_is_passive_bounded_and_validates_cutoff(populated, 
                 client.get("/api/v1/threat-feed/activity", params={"since": invalid}).status_code
                 == 422
             )
+
+
+def test_daily_independent_of_visit_and_distinct_zero_days(populated):
+    storage, now = populated
+    when = now - timedelta(hours=2)
+    report = VulnerabilityReport(
+        id="test",
+        title="Test",
+        url="https://example.org/story",
+        source_id="test",
+        source_name="Test",
+        published_at=when,
+        zero_day=True,
+    )
+    storage.save_vulnerabilities(
+        [
+            FeedVulnerability(
+                id="CVE-2026-5555",
+                cve_id="CVE-2026-5555",
+                title="Test",
+                published_at=when,
+                activity_at=when,
+                updated_at=when,
+                reports=(report, report),
+            )
+        ]
+    )
+    first = activity(storage, None, now=now)
+    assert first.daily.topics == {"research": 8}
+    assert first.daily.regions == {"global": 8}
+    assert first.daily.ioc_activity == 8
+    assert first.daily.zero_days == first.daily.published_cves == 1
+    assert not first.changes.regions
+    assert activity(storage, now - timedelta(hours=4), now=now).changes == first.daily

@@ -15,7 +15,8 @@ export type FeedHomeResponse = { summary: FeedSummary; sections: Record<FeedRegi
 export type FeedHomeParams = { query?: string; topic?: string; source?: string; hours?: number; limit_per_region?: number; sort?: string };
 export type FeedActivityKind = "news" | "vulnerability" | "ioc";
 export type FeedActivityItem = { kind: FeedActivityKind; id: string; title: string; source: string; activity_at: string; href: string };
-export type FeedActivity = { since: string | null; window_start: string; generated_at: string; limited: boolean; groups: Record<FeedActivityKind, { total: number; items: FeedActivityItem[] }> };
+export type Highlights = { topics: Record<string, number>; regions: Record<string, number>; published_cves: number; zero_days: number; ioc_activity: number };
+export type FeedActivity = { daily?: Highlights; changes?: Highlights; since: string | null; window_start: string; generated_at: string; limited: boolean; groups: Record<FeedActivityKind, { total: number; items: FeedActivityItem[] }> };
 export function getFeedActivity(since: string | null, signal?: AbortSignal, fresh = false) {
   const path = `/threat-feed/activity${since ? `?${new URLSearchParams({ since })}` : ""}`;
   return fresh ? getUncached<FeedActivity>(path, signal) : get<FeedActivity>(path, signal);

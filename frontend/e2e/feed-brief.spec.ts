@@ -1,13 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const news = { id: "brief-news", source_id: "talos", source_name: "Cisco Talos", source_kind: "rss", title: "Stored news for brief", excerpt: "Compact metadata", summary: "Compact metadata", url: "https://example.test/report", published_at: new Date(Date.now() - 3600000).toISOString(), region: "global", relevance: "general", region_reasons: [], topic: "research", severity: null, entities: [] };
-async function mocks(page: Page) {
+async function mocks(page: Page, related=false) {
   const requests: URL[] = [], errors: string[] = [];
   const state = { failed: false, delayed: false };
   page.on("pageerror", (error) => errors.push(error.message));
   await page.route("**/api/v1/**", async (route) => {
     const url = new URL(route.request().url()); requests.push(url);
-    if (url.pathname.endsWith("/home")) return route.fulfill({ json: { generated_at: new Date().toISOString(), summary: { regions: { global: { total: 1, recent: 1 }, malaysia: { total: 0, recent: 0 }, southeast_asia: { total: 0, recent: 0 } }, critical: 0, new_iocs: 0, source_errors: 0, last_refreshed_at: null }, sections: { global: { items: [news], total: 1 }, malaysia: { items: [], total: 0 }, southeast_asia: { items: [], total: 0 } } } });
+    if (url.pathname.endsWith("/home")) return route.fulfill({ json: { generated_at: new Date().toISOString(), summary: { regions: { global: { total: 1, recent: 1 }, malaysia: { total: 0, recent: 0 }, southeast_asia: { total: 0, recent: 0 } }, critical: 0, new_iocs: 0, source_errors: 0, last_refreshed_at: null }, sections: { global: { items: [news], total: 1 }, malaysia: { items: related ? [{...news,id:"other",source_id:"other",source_name:"Another publisher",title:"Another report",region:"malaysia",published_at:new Date(Date.now()-7200000).toISOString()}] : [], total: related?1:0 }, southeast_asia: { items: [], total: 0 } } } });
     if (url.pathname.endsWith("/activity")) {
       if (state.delayed) await new Promise((resolve) => setTimeout(resolve, 700));
       if (state.failed) return route.fulfill({ status: 503, json: {} });
@@ -18,7 +18,7 @@ async function mocks(page: Page) {
         total: active ? [8, 4, 2][index] : 0,
         items: active ? [{ kind, id: `${kind}-recent`, title: `Recent ${kind}`, source: kind === "ioc" ? "talos" : "Stored source", activity_at: new Date(now - 3600000).toISOString(), href: `/threat-feed/${kind === "news" ? "" : kind === "ioc" ? "ioc-reports/" : "vulnerabilities/"}${kind}-recent` }] : [],
       }]));
-      return route.fulfill({ json: { since, window_start: new Date(start).toISOString(), generated_at: new Date(now).toISOString(), limited: Boolean(since && Date.parse(since) < start), groups } });
+      return route.fulfill({ json: { daily:{topics:{phishing:3},regions:{malaysia:2},published_cves:7,zero_days:1,ioc_activity:2}, since, window_start: new Date(start).toISOString(), generated_at: new Date(now).toISOString(), limited: Boolean(since && Date.parse(since) < start), groups } });
     }
     if (url.pathname.endsWith("/status")) return route.fulfill({ json: { generated_at: new Date().toISOString(), sources: [], next_refresh_at: null } });
     return route.fulfill({ json: {} });
@@ -103,5 +103,26 @@ test("mobile brief discloses retention and blocked storage; obsolete responses c
   await brief.getByRole("button", { name: "Check for updates", exact: true }).click();
   await page.goto("/");
   expect(await page.evaluate(() => localStorage.getItem("threatlens.feed.visit.v1"))).toBe(before);
+  expect(errors).toEqual([]);
+});
+
+
+test("phone briefing, local interests and reload",async ({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.addInitScript(()=>localStorage.setItem("threatlens:appearance:v1","daybreak"));
+  const {errors}=await mocks(page,true);
+  await page.goto("/threat-feed");
+  await expect(page.getByText(/Top topic.*phishing/)).toBeVisible();
+  await page.getByRole("button",{name:"For you",exact:true}).click();
+  const panel=page.getByRole("dialog",{name:"Your interests"});
+  await panel.getByRole("button",{name:"Malaysia",exact:true}).click();
+  await panel.getByRole("button",{name:"Save interests"}).click();
+  await expect(page.getByRole("button",{name:"For you",exact:true})).toHaveAttribute("aria-pressed","true");
+  await expect(page.locator(".story-title").first()).toHaveText(/Another report/);
+  await page.locator(".story-links summary").first().click();
+  await expect(page.locator(".story-links").first().getByText(/Same source link/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button",{name:"For you",exact:true})).toHaveAttribute("aria-pressed","true");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   expect(errors).toEqual([]);
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { reversible } from "@/lib/feedUndo";
 import { useEffect, useRef, useState } from "react";
 import { addFeedBookmarks, type SavedKind } from "@/lib/feedBookmarks";
 import { markFeedReadMany } from "@/lib/feedDisplay";
@@ -30,15 +31,18 @@ export function FeedBulkActions({ kind, items, selection, disabled }: FeedRowSel
     try {
       const chosen = items.filter((item) => selection.selected.has(item.id));
       let result: string;
+      let undo: (()=>void)|undefined;
       if (action === "read") {
-        const value = markFeedReadMany(kind, chosen.map((item) => item.id));
+        const change = reversible("read",()=>markFeedReadMany(kind, chosen.map((item) => item.id)));
+        const value=change.value;
+        if(value.marked) undo=()=>{change.undo();setMessage("");};
         clearSelection();
         result = `${value.marked} marked read · ${value.alreadyRead} already read.`;
       } else {
         const value = addFeedBookmarks(kind, chosen);
         result = `${value.added} saved · ${value.duplicates} already saved${value.skipped ? ` · ${value.skipped} skipped (500-bookmark limit)` : ""}.`;
       }
-      setMessage(result); notify(result);
+      setMessage(result); notify(result,"success",undo);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Browser storage is unavailable. Try again.");
       notify("The browser-local action could not be completed.", "error");

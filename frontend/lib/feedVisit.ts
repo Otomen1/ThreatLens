@@ -50,6 +50,11 @@ export function isFeedActivity(value: unknown, now = Date.now()): value is FeedA
   const record = value as FeedActivity;
   if (!timestamp(record.generated_at, now) || !timestamp(record.window_start, now)
     || (record.since !== null && !timestamp(record.since, now)) || typeof record.limited !== "boolean" || !record.groups) return false;
+  for (const value of [record.daily, record.changes]) {
+    if (value === undefined) continue;
+    if (!value?.topics || !value.regions || ![...Object.values(value.topics), ...Object.values(value.regions),
+      value.published_cves,value.zero_days,value.ioc_activity].every(v=>Number.isSafeInteger(v) && v>=0)) return false;
+  }
   const start = Date.parse(record.window_start), end = Date.parse(record.generated_at);
   return start <= end && ACTIVITY_KINDS.every((kind) => {
     const group = record.groups[kind];

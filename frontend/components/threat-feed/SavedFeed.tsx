@@ -1,5 +1,6 @@
 "use client";
 
+import { reversible } from "@/lib/feedUndo";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { clearFeedBookmarks, savedFeed, saveFeedBookmark, exportFeedBookmarks, parseBookmarkImport,
@@ -23,7 +24,7 @@ export function BookmarkButton({ kind, id, title }: { kind: SavedKind; id: strin
     return () => window.removeEventListener("feed-bookmarks", read);
   }, [id, kind]);
   return <span><button className={feedControl} aria-pressed={saved} onClick={() => {
-    try { const next = saveFeedBookmark(kind, id, title); setSaved(next); setError(false); notify(next ? "Bookmark saved in this browser." : "Bookmark removed."); }
+    try { const {value:next,undo} = reversible("saved",()=>saveFeedBookmark(kind, id, title)); setSaved(next); setError(false); notify(next ? "Bookmark saved in this browser." : "Bookmark removed.","success",next?undefined:undo); }
     catch { setError(true); }
   }}>{saved ? "Remove from Saved" : "Save locally"}</button>{error && <span role="status" className="ml-2 text-xs text-amber-200">Browser storage unavailable; bookmark unchanged.</span>}</span>;
 }
@@ -94,7 +95,7 @@ export function SavedFeed() {
     {error && !checking && <button className={feedControl} onClick={() => setAttempt((n) => n + 1)}>Retry availability</button>}
     {visible.length > 0 && <div className="overflow-hidden rounded-xl border border-zinc-800">{visible.slice((page - 1) * 20, page * 20).map((item) => {
       const result = availability.get(`${item.kind}:${item.id}`);
-      return <div key={`${item.kind}:${item.id}`} className="feed-saved-row"><div className="min-w-0 flex-1"><div className="mb-2"><FeedBadge>{item.kind === "news" ? "News" : item.kind === "vulnerability" ? "Vulnerability" : "IOC Report"}</FeedBadge></div><Link href={item.href} title={result?.title ?? item.title} className="feed-title-clamp text-sm font-medium text-zinc-100 hover:text-sky-300 focus-visible:outline">{result?.title ?? item.title}</Link><p className={`mt-2 text-xs ${result && !result.available ? "text-amber-200" : "text-zinc-400"}`}>{result ? result.available ? "Available" : "Unavailable or expired; bookmark retained" : "Availability not checked"} · Saved {new Date(item.saved_at).toLocaleDateString()}</p></div><button className={feedControl} onClick={() => { try { saveFeedBookmark(item.kind, item.id, item.title); notify("Bookmark removed."); } catch { setMessage("Browser storage unavailable; bookmark unchanged."); } }}>Remove</button></div>;
+      return <div key={`${item.kind}:${item.id}`} className="feed-saved-row"><div className="min-w-0 flex-1"><div className="mb-2"><FeedBadge>{item.kind === "news" ? "News" : item.kind === "vulnerability" ? "Vulnerability" : "IOC Report"}</FeedBadge></div><Link href={item.href} title={result?.title ?? item.title} className="feed-title-clamp text-sm font-medium text-zinc-100 hover:text-sky-300 focus-visible:outline">{result?.title ?? item.title}</Link><p className={`mt-2 text-xs ${result && !result.available ? "text-amber-200" : "text-zinc-400"}`}>{result ? result.available ? "Available" : "Unavailable or expired; bookmark retained" : "Availability not checked"} · Saved {new Date(item.saved_at).toLocaleDateString()}</p></div><button className={feedControl} onClick={() => { try { const {undo}=reversible("saved",()=>saveFeedBookmark(item.kind, item.id, item.title)); notify("Bookmark removed.","success",undo); } catch { setMessage("Browser storage unavailable; bookmark unchanged."); } }}>Remove</button></div>;
     })}</div>}
     <nav aria-label="Saved pagination" className="feed-pagination"><button className={feedControl} disabled={page <= 1} onClick={() => update("page", String(page - 1))}>Previous saved</button><span>Page {page}</span><button className={feedControl} disabled={page * 20 >= visible.length} onClick={() => update("page", String(page + 1))}>Next saved</button></nav>
     {!visible.length && (items.length ? <p className="text-zinc-500">No saved intelligence matches this type.</p> : <>

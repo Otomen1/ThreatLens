@@ -1,6 +1,8 @@
 "use client";
 
+import { reversible } from "@/lib/feedUndo";
 import { useToast } from "../ui/ToastProvider";
+import { Coverage } from "./NewsPersonal";
 import { markFeedReadMany } from "@/lib/feedDisplay";
 import { useReadingList } from "./Reader";
 import { useAppearance, useMobileDaybreak } from "@/components/Appearance";
@@ -18,12 +20,12 @@ import { PreviewButton } from "./FeedPreview";
 import { FeedRowCheckbox, type FeedRowSelection } from "./FeedBulkActions";
 import { FeedBadge, FeedSeverityBadge } from "./FeedBadge";
 
-export function NewsTable({ title, items, total, offset = 0, rowSelection, showRegion = true, featured = false }: { featured?: boolean; title: string; items: FeedItem[]; total: number; offset?: number; rowSelection?: FeedRowSelection; showRegion?: boolean }) {
+export function NewsTable({ title, items, pool = items, total, offset = 0, rowSelection, showRegion = true, featured = false }: { pool?: FeedItem[]; featured?: boolean; title: string; items: FeedItem[]; total: number; offset?: number; rowSelection?: FeedRowSelection; showRegion?: boolean }) {
   const { display, reading } = useFeedDisplay();
   const show = (key: string) => !display.hidden.news?.includes(key);
   const {notify} = useToast();
   function markOne(id: string) {
-    try { markFeedReadMany("news",[id]); notify("Marked as read."); }
+    try { const {value,undo}=reversible("read",()=>markFeedReadMany("news",[id])); notify(value.marked?"Marked as read.":"Already read.","success",value.marked?undo:undefined); }
     catch { notify("Unable to save reading state.","error"); }
   }
   const {remember} = useReadingList();
@@ -55,7 +57,7 @@ export function NewsTable({ title, items, total, offset = 0, rowSelection, showR
           <ReadDot kind="news" id={item.id} />{item.title}
         </Link>
         {mobile && show("category") && <span className="story-topic" data-topic={item.topic}>{item.topic.replaceAll("_", " ")}</span>}
-        <TargetingBadge evidence={item.targeting_evidence} />
+        <TargetingBadge evidence={item.targeting_evidence} /><Coverage item={item} pool={pool}/>
       </div>
       <div role="cell" className="story-actions">
         {rowSelection && <FeedRowCheckbox {...rowSelection} id={item.id} title={item.title} />}
@@ -71,7 +73,7 @@ export function NewsTable({ title, items, total, offset = 0, rowSelection, showR
       <div role="row" className="feed-news-row hidden gap-3 border-b border-zinc-800 px-4 py-2 text-xs text-zinc-400 md:grid"><span role="columnheader">#</span><span role="columnheader">Title</span>{show("source") && <span role="columnheader">Source</span>}{show("age") && <span role="columnheader">Age</span>}{show("category") && <span role="columnheader">Category</span>}{show("severity") && <span role="columnheader">Severity</span>}<span aria-hidden="true" /></div>
       <ol className="divide-y divide-zinc-800/80">{items.map((item, index) => <li key={item.id} role="row" className={`feed-news-row content-auto grid gap-3 px-4 ${spacing} text-xs transition-colors hover:bg-zinc-800/35 md:items-center`}>
         <span role="cell" className="hidden tabular-nums text-zinc-400 md:block">{offset + index + 1}</span>
-        <div role="cell" className="feed-news-title-cell min-w-0"><div className="flex items-start gap-1">{rowSelection && <FeedRowCheckbox {...rowSelection} id={item.id} title={item.title} />}<div className="min-w-0 flex-1"><div className="flex items-start gap-1"><ReadDot kind="news" id={item.id} /><Link title={item.title} className={`feed-title-clamp feed-interactive text-sm leading-6 ${reading.has(`news:${item.id}`) ? "font-normal text-zinc-300" : "font-semibold text-zinc-100"} hover:text-sky-300`} href={`/threat-feed/${item.id}`}>{item.title}</Link></div><TargetingBadge evidence={item.targeting_evidence} />{showRegion && <span className="mt-1 inline-flex"><FeedBadge>{NEWS_REGION_DETAILS[item.region].label}</FeedBadge></span>}</div></div></div>
+        <div role="cell" className="feed-news-title-cell min-w-0"><div className="flex items-start gap-1">{rowSelection && <FeedRowCheckbox {...rowSelection} id={item.id} title={item.title} />}<div className="min-w-0 flex-1"><div className="flex items-start gap-1"><ReadDot kind="news" id={item.id} /><Link title={item.title} className={`feed-title-clamp feed-interactive text-sm leading-6 ${reading.has(`news:${item.id}`) ? "font-normal text-zinc-300" : "font-semibold text-zinc-100"} hover:text-sky-300`} href={`/threat-feed/${item.id}`}>{item.title}</Link></div><TargetingBadge evidence={item.targeting_evidence} /><Coverage item={item} pool={pool}/>{showRegion && <span className="mt-1 inline-flex"><FeedBadge>{NEWS_REGION_DETAILS[item.region].label}</FeedBadge></span>}</div></div></div>
         {show("source") && <div role="cell" className="flex justify-between gap-3 text-zinc-400 md:block"><span className="text-zinc-400 md:hidden">Source</span><span className="truncate">{item.source_name}</span></div>}
         {show("age") && <div role="cell" className="flex justify-between gap-3 text-zinc-400 md:block"><span className="text-zinc-400 md:hidden">Age</span><FeedDate value={item.published_at} relative /></div>}
         {show("category") && <div role="cell" className="flex justify-between gap-3 md:block"><span className="text-zinc-400 md:hidden">Category</span><FeedBadge>{item.topic.replaceAll("_", " ")}</FeedBadge></div>}
