@@ -114,7 +114,9 @@ test("phone reviews only selected drafts, compares and exports a locked version"
   await page.getByRole("button",{name:"All",exact:true}).click();
   await page.locator(".review-rule > summary").first().click();
   const rule = page.locator(".review-rule").first();
+  await rule.getByRole("button",{name:"Review note"}).click();
   await rule.getByLabel("Analyst note").fill("Evidence checked");
+  await rule.getByRole("button",{name:"Close review note"}).click();
   await rule.getByRole("button",{name:"Approve",exact:true}).click();
   await expect(rule.getByRole("button",{name:"Reject"})).toBeDisabled();
   await rule.getByRole("button",{name:"Compare versions"}).click();

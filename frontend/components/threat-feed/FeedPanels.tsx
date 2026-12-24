@@ -40,11 +40,29 @@ export function FeedPanels({ selected, newsRegion }: { selected: FeedTab; newsRe
     });
     return ()=>cancelAnimationFrame(frame);
   },[visible,selected]);
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    const disconnect = () => setOffline(true);
+    const reconnect = () => {
+      if (!offline) return;
+      setOffline(false);
+      if (selected !== visible || !["news","vulnerabilities"].includes(selected)) return;
+      document.querySelector<HTMLButtonElement>("[data-feed-active] [data-reload-saved]:not(:disabled)")?.click();
+    };
+    if (!navigator.onLine) disconnect();
+    window.addEventListener("offline",disconnect);
+    window.addEventListener("online",reconnect);
+    return () => {
+      window.removeEventListener("offline",disconnect);
+      window.removeEventListener("online",reconnect);
+    };
+  },[selected,visible,offline]);
   const previous = visible !== selected;
   const tabs = new Set<FeedTab>([...Object.keys(snapshots) as FeedTab[], selected]);
   return <>
+    {offline && <p className="offline-notice" role="status">Offline · Showing available data. Live updates are paused.</p>}
     {previous && <p role="status" className="mx-auto max-w-6xl px-4 pt-4 text-xs text-amber-200">Previous view · Loading {selected === "iocs" ? "IOC reports" : selected === "poc" ? "PoC & Tools" : selected}… Actions are paused until the selected view is ready.</p>}
-    {[...tabs].map((tab) => <div key={tab} hidden={tab !== visible} inert={previous && tab === visible} className={tab === visible ? "ui-panel-enter" : undefined}>
+    {[...tabs].map((tab) => <div key={tab} data-feed-active={tab === selected && tab === visible ? "" : undefined} hidden={tab !== visible} inert={previous && tab === visible} className={tab === visible ? "ui-panel-enter" : undefined}>
       <FeedParamsContext.Provider value={new URLSearchParams(tab === selected ? key : snapshots[tab])}>
         <FeedReadyContext.Provider value={{ tab, done }}>
           {tab === "news" ? <NewsFeed region={newsRegion} /> : tab === "vulnerabilities" ? <VulnerabilityFeed /> : tab === "iocs" ? <IocFeed /> : <PocFeed />}

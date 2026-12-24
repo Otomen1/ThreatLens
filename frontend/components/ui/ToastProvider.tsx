@@ -14,7 +14,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const dismiss = useCallback((id: number) => setToasts((items) => items.filter((item) => item.id !== id)), []);
   const notify = useCallback((message: string, tone: ToastTone = "success", undo?:()=>void) => {
     const id = nextToastId++;
-    setToasts((items) => [...items.slice(-2), { id, message, tone, undo }]);
+    setToasts(items => {
+      const pending = items.filter(item => item.undo);
+      if (!undo && tone === "success" && pending.length >= 3) return items;
+      const keep = pending.length >= 2 ? pending.slice(-2) : items.slice(-2);
+      if (pending.length === 1 && !keep.includes(pending[0])) keep[0] = pending[0];
+      return [...keep, { id, message, tone, undo }];
+    });
     window.setTimeout(() => dismiss(id), undo ? 8500 : tone === "error" ? 6000 : 3000);
   }, [dismiss]);
   const value = useMemo(() => ({ notify }), [notify]);

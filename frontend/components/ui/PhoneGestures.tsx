@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { phoneTap, refreshBadge } from "@/lib/phone";
 import { usePathname } from "next/navigation";
 
-type Start = { x: number; y: number; url: string; top: boolean; target: Element };
+type Start = { x: number; y: number; url: string; top: boolean; target: Element; axis?: "x" | "y"; scroll: number };
 
 // Leave the OS edges, controls and horizontal scrollers to their native gestures.
 function startPoint(event: TouchEvent): Start | null {
@@ -18,7 +18,7 @@ function startPoint(event: TouchEvent): Start | null {
   for (let node: Element | null = target; node && node !== document.body; node = node.parentElement) {
     if (node.scrollWidth > node.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(node).overflowX)) return null;
   }
-  return { x: touch.clientX, y: touch.clientY, top: scrollY <= 0, url: location.href, target };
+  return { x: touch.clientX, y: touch.clientY, top: scrollY <= 0, scroll: scrollY, url: location.href, target };
 }
 
 export function PhoneGestures() {
@@ -36,13 +36,26 @@ export function PhoneGestures() {
     );
     const dock = document.querySelector<HTMLElement>(".day-dock");
     let last = scrollY;
+    let travel = 0;
+    const viewport = window.visualViewport;
+    function resize() {
+      const keyboard = Math.max(0, innerHeight - (viewport?.height ?? innerHeight) - (viewport?.offsetTop ?? 0));
+      document.documentElement.style.setProperty("--phone-keyboard", (viewport?.scale === 1 && keyboard > 90 ? keyboard : 0) + "px");
+    }
+    resize();
+    viewport?.addEventListener("resize",resize);
+    viewport?.addEventListener("scroll",resize);
     const header = document.querySelector<HTMLElement>(".day-top");
     function scroll() {
       const y = Math.max(0, scrollY);
-      if (y > 80 && Math.abs(y - last) < 16) return;
-      dock?.toggleAttribute("data-away", y > 100 && y > last && y + innerHeight < document.documentElement.scrollHeight - 20);
-      header?.toggleAttribute("data-away", y > 80 && y > last);
+      const delta = y - last;
       last = y;
+      travel = Math.sign(travel) === Math.sign(delta) ? travel + delta : delta;
+      const edge = y < 90 || y + innerHeight >= document.documentElement.scrollHeight - 24;
+      if (!edge && travel > -14 && travel < 44) return;
+      dock?.toggleAttribute("data-away", !edge && travel > 0);
+      header?.toggleAttribute("data-away", !edge && travel > 0);
+      travel = 0;
     }
     window.addEventListener("scroll",scroll,{passive:true});
     let moving: HTMLElement | null = null;
@@ -63,15 +76,18 @@ export function PhoneGestures() {
       if (!start || e.touches.length !== 1) return clear();
       const dx = e.touches[0].clientX - start.x;
       const dy = e.touches[0].clientY - start.y;
+      if (!start.axis && Math.max(Math.abs(dx),Math.abs(dy)) > 12)
+        start.axis = Math.abs(dx) > 1.6 * Math.abs(dy) ? "x" : "y";
       const story = start.target.closest<HTMLElement>("article[data-story]");
       const back = document.querySelector<HTMLAnchorElement>("a[data-phone-back]:not([hidden] *,[inert] *)");
       const slide = Math.abs(dx) > 16 && Math.abs(dx) > 2.2 * Math.abs(dy);
-      if (slide && (story || (dx > 0 && back))) {
+      if (start.axis === "x" && slide && (story || (dx > 0 && back))) {
         moving = story ?? start.target.closest<HTMLElement>("main");
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) moving = null;
         moving?.setAttribute("data-dragging","true");
         moving?.style.setProperty("--drag", Math.max(-108,Math.min(story ? 108 : innerWidth * .7,dx))+"px");
         setHint(story ? (dx > 0 ? "Mark read" : story.querySelector('.story-actions .story-save[aria-pressed=true]') ? "Remove bookmark" : "Bookmark") : back?.textContent ?? "Back");
-      } else if (start.top && dy > 34 && dy > 2 * Math.abs(dx) && scrollY <= 0 && reload()) {
+      } else if (start.axis === "y" && start.top && dy > 34 && dy > 2 * Math.abs(dx) && scrollY <= 0 && reload()) {
         document.documentElement.style.setProperty("--pull",Math.min(1,dy/90).toString());
         setHint(dy >= 90 ? "Release to reload saved data" : "Pull to reload saved data");
       } else { setHint(""); moving?.style.removeProperty("--drag"); }
@@ -85,7 +101,7 @@ export function PhoneGestures() {
       if (!touch) return;
       const dx = touch.clientX - origin.x;
       const dy = touch.clientY - origin.y;
-      if (origin.top && scrollY <= 0 && dy >= 90 && dy > 2 * Math.abs(dx)) {
+      if (origin.axis !== "x" && origin.top && scrollY <= 0 && dy >= 90 && dy > 2 * Math.abs(dx)) {
         const button = reload();
         if (button) {
           phoneTap();
@@ -95,7 +111,7 @@ export function PhoneGestures() {
         }
         return;
       }
-      if (Math.abs(dx) < 72 || Math.abs(dx) < 2.2 * Math.abs(dy)) return;
+      if (origin.axis === "y" || Math.abs(origin.scroll - scrollY) > 8 || Math.abs(dx) < 72 || Math.abs(dx) < 2.2 * Math.abs(dy)) return;
       const story = origin.target.closest("article[data-story]");
       if (story) {
         if (Math.abs(dx) < 88) return;
@@ -132,6 +148,9 @@ export function PhoneGestures() {
       window.removeEventListener("threatlens:feed-reading",sync);
       window.removeEventListener("storage",sync);
       window.removeEventListener("scroll",scroll);
+      viewport?.removeEventListener("resize",resize);
+      viewport?.removeEventListener("scroll",resize);
+      document.documentElement.style.removeProperty("--phone-keyboard");
       dock?.removeAttribute("data-away");
       header?.removeAttribute("data-away");
       document.documentElement.style.removeProperty("--pull");
@@ -148,7 +167,11 @@ export function SheetGrip() {
   const grip = useRef<HTMLDivElement>(null);
   useEffect(()=>{
     const dialog = grip.current?.closest("dialog");
-    const reset = () => dialog?.removeAttribute("data-size");
+    const reset = () => {
+      dialog?.removeAttribute("data-size");
+      dialog?.style.removeProperty("translate");
+      start.current = null;
+    };
     dialog?.addEventListener("close",reset);
     return () => dialog?.removeEventListener("close",reset);
   },[]);
@@ -163,8 +186,12 @@ export function SheetGrip() {
       const panel = e.currentTarget.closest("dialog");
       if (!panel || start.current === null || !e.isPrimary) return;
       const dy = e.clientY - start.current;
-      const distance = Math.max(panel.dataset.size === "full" ? 0 : -18, dy);
+      const distance = dy < 0 ? Math.max(panel.dataset.size === "full" ? 0 : -18, dy * .35) : dy * .85;
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) panel.style.translate = "0 " + distance + "px";
+    }}
+    onPointerCancel={e => {
+      start.current = null;
+      e.currentTarget.closest("dialog")?.style.removeProperty("translate");
     }}
     onLostPointerCapture={e => {
       start.current = null;

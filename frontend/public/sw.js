@@ -11,16 +11,22 @@ self.addEventListener("fetch", event => {
   event.respondWith(fetch(request).catch(() => {
     const nonce = crypto.randomUUID();
     return new Response(`<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ThreatLens · Offline</title><style>
 body{margin:0;min-height:100dvh;display:grid;justify-items:center;align-items:safe center;background:#f3f3fb;color:#201e37;font:16px/1.55 system-ui}
-main{margin:20px;max-width:440px;overflow-wrap:anywhere}b{color:#6644c7}h1{letter-spacing:-.04em;margin:12px 0}
+details{padding:12px 0;border-top:1px solid #9389bc66}summary{cursor:pointer;min-height:44px;font-weight:600}
+main{margin:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));max-width:440px;overflow-wrap:anywhere}b{color:#6644c7}h1{letter-spacing:-.04em;margin:12px 0}
 a{display:inline-block;padding:10px 18px;border-radius:12px;color:white;background:#5836b6;text-decoration:none;font-weight:600}
 @media(prefers-color-scheme:dark){body{background:#151422;color:#f3f1ff}b{color:#c5b3ff}}
 </style></head><body><main><b>ThreatLens</b><h1>Unable to connect</h1>
 <p>Check your connection and try again. Investigations and live updates need internet access.</p>
 <a href="">Try again</a><section id="stories"></section>
 <script nonce="${nonce}">
+window.addEventListener("online",()=>{
+  const heading = document.querySelector("h1");
+  heading.textContent = "Connection restored";
+  heading.nextElementSibling.textContent = "Tap Try again to reopen this page.";
+});
 try {
   const list = document.getElementById("stories");
   const stories = JSON.parse(localStorage.getItem("threatlens.offline.news.v1") || "[]");

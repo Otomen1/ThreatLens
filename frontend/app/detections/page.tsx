@@ -1,5 +1,7 @@
 "use client";
 
+import { useMobileDaybreak } from "@/components/Appearance";
+import { SheetGrip } from "@/components/ui/PhoneGestures";
 import { VersionCompare } from "./VersionCompare";
 import "./review.css";
 import { useAppearance } from "@/components/Appearance";
@@ -334,6 +336,8 @@ function IocGroup({ group, selected, onSelect, expandAll, expandSignal, onUpdate
 function RuleCard({ rule, onUpdated }: { rule: Rule; onUpdated: (record: WorkspaceInvestigation) => void }) {
   const { notify } = useToast();
   const day = useAppearance() === "daybreak";
+  const mobile = useMobileDaybreak();
+  const noteSheet = useRef<HTMLDialogElement>(null);
   const [section, switchTo] = useState("Overview");
   const locked = rule.review_status === "approved";
   const invalid = rule.validation.status === "invalid";
@@ -376,7 +380,7 @@ function RuleCard({ rule, onUpdated }: { rule: Rule; onUpdated: (record: Workspa
       saved.review_status !== rule.review_status || saved.review_note !== rule.review_note) throw new Error("Rule changed");
     const pkg = { ...record.detection_package, artifacts: record.detection_package.artifacts.map((item) => item.id === rule.id ? withDetectionVersion(item, { ...item, review_note: note }) : item) };
     const updated = await updateInvestigation(record.id, { detection_package: pkg });
-    onUpdated(updated); setNoteSaved(true); notify("Analyst note saved."); setTimeout(() => setNoteSaved(false), 1800);
+    onUpdated(updated); noteSheet.current?.close(); setNoteSaved(true); notify("Analyst note saved."); setTimeout(() => setNoteSaved(false), 1800);
   }
   async function toggleExclusion() {
     const record = await getInvestigation(rule.investigationId);
@@ -440,7 +444,24 @@ function RuleCard({ rule, onUpdated }: { rule: Rule; onUpdated: (record: Workspa
       <div hidden={day && section === "History"} className="space-y-3">
       {invalid && <p>Fix validation errors before reviewing or approving this rule.</p>}
       <div className="flex flex-wrap gap-2"><CopyButton value={rule.content} label="Copy rule" className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800" /><button type="button" onClick={download} className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800">Download</button><button type="button" disabled={actionBusy || locked} onClick={() => void performAction(toggleExclusion)} className="rounded-lg border border-amber-500/30 px-3 py-1.5 text-xs text-amber-300 hover:bg-amber-500/10">{rule.metadata?.excluded === "true" ? "Restore" : "Exclude"}</button><button type="button" disabled={actionBusy || locked || invalid || rule.metadata?.excluded === "true"} onClick={() => void performAction(() => review("reviewed"))} className="rounded-lg border border-sky-500/30 px-3 py-1.5 text-xs text-sky-300 hover:bg-sky-500/10">Mark reviewed</button><button type="button" disabled={actionBusy || locked || invalid || rule.metadata?.excluded === "true"} onClick={() => void performAction(() => review("approved"))} className="rounded-lg border border-emerald-500/30 px-3 py-1.5 text-xs text-emerald-300 hover:bg-emerald-500/10">Approve</button><button type="button" disabled={actionBusy || locked} onClick={() => void performAction(() => review("rejected"))} className="rounded-lg border border-red-500/30 px-3 py-1.5 text-xs text-red-300 hover:bg-red-500/10">Reject</button></div>
-      <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-3"><label htmlFor={`note-${rule.id}`} className="text-xs font-medium text-zinc-300">Analyst note</label><textarea id={`note-${rule.id}`} disabled={locked} value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Record tuning decisions, exceptions, or review context…" className="mt-2 w-full rounded-lg border border-zinc-800 bg-zinc-900 p-2 text-xs text-zinc-300 placeholder-zinc-600" /><button type="button" disabled={actionBusy || locked} onClick={() => void performAction(saveNote)} className="mt-2 rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800">{noteSaved ? "Saved" : "Save note"}</button></div>
+      {mobile ? <>
+        <button className="compare-link" onClick={() => {
+          noteSheet.current?.showModal();
+          noteSheet.current?.querySelector("textarea")?.focus();
+        }}>Review note</button>
+        <dialog ref={noteSheet} className="mobile-panel" aria-label="Review note">
+          <div className="mobile-panel-body">
+            <SheetGrip />
+            <div className="mobile-panel-title"><h2>Review note</h2>
+              <button type="button" aria-label="Close review note" onClick={() => noteSheet.current?.close()}>×</button>
+            </div>
+            <textarea className="w-full rounded-xl border p-3 mb-3" aria-label="Analyst note" rows={3}
+              value={note} onChange={e => setNote(e.target.value)} readOnly={locked} placeholder="Add a review note…" />
+            {actionError && <p role="alert">{actionError}</p>}
+            {!locked && <button className="save-review-note" disabled={actionBusy} onClick={() => void performAction(saveNote)}>Save note</button>}
+          </div>
+        </dialog>
+      </> : <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-3"><label htmlFor={`note-${rule.id}`} className="text-xs font-medium text-zinc-300">Analyst note</label><textarea id={`note-${rule.id}`} disabled={locked} value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Record tuning decisions, exceptions, or review context…" className="mt-2 w-full rounded-lg border border-zinc-800 bg-zinc-900 p-2 text-xs text-zinc-300 placeholder-zinc-600" /><button type="button" disabled={actionBusy || locked} onClick={() => void performAction(saveNote)} className="mt-2 rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800">{noteSaved ? "Saved" : "Save note"}</button></div>}
       {day && section === "Overview" && <button className="compare-link" onClick={() => switchTo("History")}>Compare versions</button>}
       <div hidden={day && section !== "Rule"} className="rounded-xl border border-zinc-800 bg-zinc-950 p-3"><p className="text-xs font-medium text-zinc-300">Offline sample test</p><p className="mt-1 text-[11px] text-zinc-600">One JSON log per line. This never contacts a SIEM.</p><textarea value={sample} onChange={(e) => setSample(e.target.value)} rows={3} className="mt-2 w-full rounded-lg border border-zinc-800 bg-zinc-900 p-2 font-mono text-xs text-zinc-300" /><button onClick={runTest} className="mt-2 rounded-lg border border-indigo-500/30 px-3 py-1.5 text-xs text-indigo-300 hover:bg-indigo-500/10">Test samples</button>{testResult && <p className="mt-2 text-xs text-zinc-400">{testResult}</p>}</div>
       </div>

@@ -195,3 +195,18 @@
     & .day-start > div { min-width:0; }
   }
 }
+
+.offline-notice { margin:12px auto; max-width:72rem; background:#fff1cc; color:#654105; font-size:14px; padding:12px 16px; border-radius:14px; }
+@media screen and (max-width:760px) {
+  .app-update { top:auto; bottom:calc(86px + env(safe-area-inset-bottom) + var(--phone-keyboard,0px)); }
+  [data-appearance=daybreak] dialog:is(.mobile-panel,.day-sheet)[open] {
+    margin-bottom:var(--phone-keyboard,0px);
+    max-height:calc(100dvh - var(--phone-keyboard,0px) - env(safe-area-inset-top) - 14px);
+    overscroll-behavior:contain;
+  }
+  [data-appearance=daybreak] .phone-grip { height:44px; }
+  [aria-label="Notifications"] { bottom:calc(84px + env(safe-area-inset-bottom) + var(--phone-keyboard,0px)); right:16px; }
+  [aria-label="Notifications"] button { min-width:40px; min-height:44px; }
+  .mobile-panel textarea { font-size:16px; scroll-margin-bottom:64px; }
+  .mobile-panel .save-review-note { width:100%; position:sticky; bottom:0; background:var(--action); color:white; border-radius:14px; min-height:48px; }
+}

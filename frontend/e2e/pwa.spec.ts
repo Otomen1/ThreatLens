@@ -39,6 +39,8 @@ test("offline fallback serves documents only and never saves private responses",
   await expect(page.locator("#stories img")).toHaveCount(0);
   expect(await page.evaluate(async () => caches.keys())).toEqual([]);
   await context.setOffline(false);
+  await expect(page.getByRole("heading",{name:"Connection restored"})).toBeVisible();
+  await expect(page.getByText(/<img> Public excerpt/)).toBeVisible();
   await page.getByRole("link", { name: "Try again" }).click();
   await expect(page.getByRole("heading", { name: "Unable to connect" })).toHaveCount(0);
   await expect(page).toHaveURL(/workspace\?offline=1/);

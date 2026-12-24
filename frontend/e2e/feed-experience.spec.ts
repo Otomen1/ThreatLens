@@ -64,18 +64,18 @@ test("column choices and spacing persist, preview distinguishes not-rated record
   const { errors } = await mocks(page);
   await page.goto("/threat-feed?tab=vulnerabilities");
   await expect(page.getByRole("columnheader", { name: "Affected product" })).toBeVisible();
-  await page.getByText("More options", { exact: true }).click();
-  await page.getByText("Table display options", { exact: true }).click();
+  await page.getByRole("region", { name: "Feed toolbar" }).getByText("More options", { exact: true }).click();
+  await page.getByRole("region", { name: "Feed toolbar" }).getByText("Table display options", { exact: true }).click();
   await page.getByRole("checkbox", { name: "Affected product" }).uncheck();
-  await page.getByLabel("Table spacing").selectOption("comfortable");
+  await page.getByRole("region", { name: "Feed toolbar" }).getByLabel("Table spacing").selectOption("comfortable");
   await expect(page.getByRole("columnheader", { name: "Affected product" })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("columnheader", { name: "CVE / Title" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Feed toolbar" })).toHaveCount(1);
   await expect(page.getByRole("columnheader", { name: "Affected product" })).toHaveCount(0);
-  await page.getByText("More options", { exact: true }).click();
-  await page.getByText("Table display options", { exact: true }).click();
-  await expect(page.getByLabel("Table spacing")).toHaveValue("comfortable");
+  await page.getByRole("region", { name: "Feed toolbar" }).getByText("More options", { exact: true }).click();
+  await page.getByRole("region", { name: "Feed toolbar" }).getByText("Table display options", { exact: true }).click();
+  await expect(page.getByRole("region", { name: "Feed toolbar" }).getByLabel("Table spacing")).toHaveValue("comfortable");
   await page.getByRole("button", { name: `Preview ${vuln.title}` }).click();
   await expect(page.getByRole("dialog").getByText("Severity: Not rated", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -149,4 +149,17 @@ test("Settings failures are independent and retry only the failed read", async (
   await page.getByRole("button", { name: "Retry feed source status" }).click();
   await expect(page.getByText("Cisco Talos", { exact: true })).toBeVisible();
   expect(attempts).toBe(previousAttempts + 1); expect(errors).toEqual([]);
+});
+
+test("reconnection reads only the active public feed and never restarts a scan", async ({page}) => {
+  const { requests } = await mocks(page);
+  await page.goto("/threat-feed?tab=vulnerabilities");
+  await expect(page.getByRole("columnheader",{name:"CVE / Title"})).toBeVisible();
+  const reads = () => requests.filter(path => path.endsWith("/vulnerabilities")).length;
+  const count = reads();
+  await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+  await expect(page.getByText(/Offline · Showing available/)).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect.poll(reads).toBe(count+1);
+  expect(requests.filter(path => /investigate|refresh|lookup|collect/.test(path))).toEqual([]);
 });
