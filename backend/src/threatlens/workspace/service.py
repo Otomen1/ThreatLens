@@ -105,7 +105,15 @@ class WorkspaceService:
         """
         with self._storage.lock():
             existing = self._storage.load(investigation_id)
-            changes = request.model_dump(exclude_unset=True)
+            changes = {key: getattr(request, key) for key in request.model_fields_set}
+            if "detection_package" in changes and existing.detection_package:
+                package = request.detection_package
+                incoming = package.artifacts if package else ()
+                for rule in existing.detection_package.artifacts:
+                    if rule.review_status.value == "approved":
+                        matches = [item for item in incoming if item.id == rule.id]
+                        if matches != [rule]:
+                            raise ValueError("Approved rules cannot be replaced or removed.")
             changes["updated_at"] = now or datetime.now(UTC)
             updated = existing.model_copy(update=changes)
             self._storage.save(updated)

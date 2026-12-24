@@ -15,3 +15,13 @@ describe("detection version history", () => {
     expect(readDetectionVersions(second)[0].changed_fields).toContain("content");
   });
 });
+
+it("preserves the original, records notes and approval, then locks the rule", () => {
+  const first = artifact();
+  const noted = withDetectionVersion(first, { ...first, review_note: "Reviewed evidence" });
+  const approved = withDetectionVersion(noted, { ...noted, review_status: "approved" });
+  expect(readDetectionVersions(approved).map(v => [v.version, v.review_note, v.approved])).toEqual([
+    [1, "", false], [2, "Reviewed evidence", false], [3, "Reviewed evidence", true],
+  ]);
+  expect(() => withDetectionVersion(approved, first)).toThrow(/locked/);
+});

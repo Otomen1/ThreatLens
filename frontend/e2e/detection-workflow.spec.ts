@@ -26,6 +26,10 @@ test.beforeEach(async ({ page }) => {
       return;
     }
     const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/navigation-summary")) {
+      await route.fulfill({json:{investigations:1, draft_detections:1, open_cases:0}});
+      return;
+    }
     if (path.endsWith(`/${investigation.id}`)) {
       await route.fulfill({ json: investigation });
       return;
@@ -88,4 +92,38 @@ test("rule pagination survives reload and reset preserves investigation scope", 
   await expect.poll(() => new URL(page.url()).searchParams.has("severity")).toBe(false);
   expect(new URL(page.url()).searchParams.get("investigation")).toBe(investigation.id);
   await expect(page.getByRole("combobox", { name: "Rules per page" })).toHaveValue("10");
+});
+
+test("phone reviews only selected drafts, compares and exports a locked version", async ({page}) => {
+  await page.setViewportSize({width:360, height:780});
+  await page.addInitScript(() => localStorage.setItem("threatlens:appearance:v1","daybreak"));
+  const saved = structuredClone(investigation);
+  const original = saved.detection_package.artifacts[0];
+  saved.detection_package.artifacts.push({...original, id:"another", language:"splunk_spl"});
+  await page.route("**/api/v1/workspace/" + saved.id, route => {
+    if (route.request().method() === "PUT") Object.assign(saved,route.request().postDataJSON());
+    return route.fulfill({json:saved});
+  });
+  await page.goto("/detections");
+  await page.getByRole("button",{name:"To review",exact:true}).click();
+  await page.locator(".ioc-review > summary").click();
+  await page.getByLabel("Select Sigma rule").check();
+  await page.getByRole("button",{name:"Review selected (1)"}).click();
+  await expect(page.locator(".review-line")).toHaveCount(1);
+  expect(saved.detection_package.artifacts[1].review_status).toBe("draft");
+  await page.getByRole("button",{name:"All",exact:true}).click();
+  await page.locator(".review-rule > summary").first().click();
+  const rule = page.locator(".review-rule").first();
+  await rule.getByLabel("Analyst note").fill("Evidence checked");
+  await rule.getByRole("button",{name:"Approve",exact:true}).click();
+  await expect(rule.getByRole("button",{name:"Reject"})).toBeDisabled();
+  await rule.getByRole("button",{name:"Compare versions"}).click();
+  await rule.getByLabel("First version").selectOption("0");
+  await expect(rule.getByLabel("Second version")).toHaveValue("2");
+  await expect(rule.locator(".version-compare")).toContainText("Evidence checked");
+  await expect(rule.locator(".version-compare")).toContainText("Approved · locked");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const download = page.waitForEvent("download");
+  await rule.getByRole("button",{name:"Export v1"}).click();
+  expect((await download).suggestedFilename()).toMatch(/\.v1$/);
 });

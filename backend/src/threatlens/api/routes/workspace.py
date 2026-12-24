@@ -267,6 +267,8 @@ def update_investigation(
     """
     try:
         return service.update(investigation_id, request)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail="Approved rule is locked.") from exc
     except InvestigationNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
