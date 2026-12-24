@@ -264,8 +264,6 @@ async def protect_api(request: Request, call_next: RequestResponseEndpoint) -> R
                     headers={"Retry-After": str(result.retry_after)},
                 )
     response = await call_next(request)
-    if path.startswith("/api/v1/cti"):
-        response.headers["Cache-Control"] = "private, no-store"
     return response
 
 
@@ -277,8 +275,13 @@ def owner_session(request: Request, response: Response) -> dict[str, str | bool]
 
 
 @app.middleware("http")
-async def private_cti_responses(request: Request, call_next: RequestResponseEndpoint) -> Response:
-    if not request.url.path.startswith("/api/v1/cti"):
+async def private_api_responses(request: Request, call_next: RequestResponseEndpoint) -> Response:
+    path = request.url.path
+    if (
+        not path.startswith("/api/v1/")
+        or path in _PUBLIC_PATHS
+        or path.startswith("/api/v1/threat-feed/")
+    ):
         return await call_next(request)
     from ..cti.storage import CtiMigrationRequired
 

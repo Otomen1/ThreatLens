@@ -3,6 +3,7 @@
 import json
 import re
 import sqlite3
+from contextlib import closing
 from datetime import UTC, datetime
 from typing import Any
 
@@ -81,7 +82,7 @@ def availability(
             with storage.connect_postgres() as db:
                 rows = db.execute(query, parameters).fetchall()
         else:
-            with sqlite3.connect(storage.path) as db:
+            with closing(sqlite3.connect(storage.path)) as db, db:
                 rows = db.execute(query, parameters).fetchall()
     else:
         rows.extend(("news", item.model_dump()) for item in storage.memory_items.values())

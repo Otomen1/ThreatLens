@@ -117,6 +117,7 @@ def _to_list_item(record: WorkspaceInvestigation) -> WorkspaceListItem:
         summary=record.summary,
         severity=record.severity,
         investigation_type=record.investigation_type,
+        has_detections=record.detection_package is not None,
     )
 
 

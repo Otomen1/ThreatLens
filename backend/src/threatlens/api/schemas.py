@@ -253,6 +253,7 @@ class WorkspaceListItem(BaseModel):
     summary: str | None
     severity: Severity | None
     investigation_type: EntityType
+    has_detections: bool = False
 
 
 class WorkspaceListResponse(BaseModel):

@@ -104,17 +104,36 @@ def _record(operation: str, success: bool, investigations: int, cases: int, star
     )
 
 
-def _digest(bundle: BackupBundle) -> str:
+def _digest(bundle: BackupBundle, *, legacy_usage: bool = False) -> str:
     payload = bundle.model_dump(mode="json", exclude={"digest"})
     # Empty optional references did not exist in earlier v1/v2 backups.
     # Keep their original digest canonicalization while signing nonempty references.
     for case in payload["cases"]:
         if not case.get("feed_references"):
             case.pop("feed_references", None)
+    if legacy_usage:
+        # Before scan telemetry these fields were absent. Never ignore actual usage data.
+        for record in payload["investigations"]:
+            snapshot = record.get("investigation_snapshot")
+            if snapshot:
+                for key, default in (
+                    ("provider_attempts", None),
+                    ("new_requests", None),
+                    ("quota_at_scan", {}),
+                    ("skipped_unconfigured", []),
+                ):
+                    if snapshot.get(key) == default:
+                        snapshot.pop(key, None)
     if bundle.schema_version == 1:
         payload.pop("owner_user_id", None)
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
     return hashlib.sha256(encoded).hexdigest()
+
+
+def _verified(bundle: BackupBundle) -> bool:
+    return bool(bundle.digest) and (
+        bundle.digest == _digest(bundle) or bundle.digest == _digest(bundle, legacy_usage=True)
+    )
 
 
 def _errors(bundle: BackupBundle) -> list[str]:
@@ -127,7 +146,7 @@ def _errors(bundle: BackupBundle) -> list[str]:
         not bundle.owner_user_id or bundle.owner_user_id != owner_user_id()
     ):
         errors.append("Backup ownership does not match this personal workspace.")
-    if not bundle.digest or bundle.digest != _digest(bundle):
+    if not _verified(bundle):
         errors.append("Backup integrity check failed.")
     if len(bundle.model_dump_json().encode()) > MAX_BACKUP_BYTES:
         errors.append("Backup exceeds the maximum supported size.")
@@ -280,13 +299,13 @@ def test_backup(bundle: BackupBundle) -> BackupTestResult:
             [item.id for item in parsed.investigations]
             == [item.id for item in bundle.investigations]
             and [item.id for item in parsed.cases] == [item.id for item in bundle.cases]
-            and _digest(parsed) == parsed.digest
+            and _verified(parsed)
         )
         if not round_trip:
             errors.append("Backup round-trip verification failed.")
     result = BackupTestResult(
         valid=not errors,
-        digest_verified=not _errors(bundle),
+        digest_verified=_verified(bundle),
         round_trip_verified=round_trip,
         investigations=len(bundle.investigations),
         cases=len(bundle.cases),

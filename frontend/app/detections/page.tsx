@@ -90,7 +90,7 @@ export default function DetectionsPage() {
       try {
         const listed = await listInvestigations({}, controller.signal);
         const loaded: WorkspaceInvestigation[] = [];
-        const items = listed.investigations.filter(item => !origin || item.id === origin);
+        const items = listed.investigations.filter(item => item.has_detections !== false && (!origin || item.id === origin));
         for (let i = 0; i < items.length; i += 4) {
           if (controller.signal.aborted) return;
           loaded.push(...await Promise.all(items.slice(i,i+4).map(item => getInvestigation(item.id, controller.signal))));

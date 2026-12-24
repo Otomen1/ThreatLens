@@ -112,6 +112,7 @@ export interface WorkspaceInvestigation {
 
 /** One row of `GET /workspace` — metadata only, no nested engine outputs. */
 export interface WorkspaceListItem {
+  has_detections?: boolean;
   id: string;
   title: string;
   created_at: string;

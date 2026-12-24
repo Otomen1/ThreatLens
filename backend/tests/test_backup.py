@@ -52,3 +52,31 @@ def test_restore_preview_uses_merge_counts_without_writing(tmp_path) -> None:
     assert (preview.added, preview.updated, preview.kept) == (1, 1, 1)
     assert preview.conflicts == 2 and preview.legacy_confirmation_required
     assert ws.get(first.id) == first and len(ws.snapshot()) == 2
+
+
+def test_pre_usage_backup_still_verifies_without_ignoring_new_data(tmp_path):
+    from threatlens.providers import AggregatedResult
+    from threatlens.reasoning import reason
+    from threatlens.search import detect
+    from threatlens.workspace.models import InvestigationSnapshot, SaveInvestigationRequest
+    from threatlens.workspace.service import WorkspaceService
+    from threatlens.workspace.storage import LocalFileStorage
+
+    entity = detect("example.org")
+    empty = AggregatedResult(entity_type=entity.type, entity_value=entity.value)
+    snapshot = InvestigationSnapshot(
+        entity=entity,
+        threat_intelligence=empty,
+        knowledge=empty,
+        investigation_summary=reason(entity, empty, empty),
+    )
+    record = WorkspaceService(LocalFileStorage(tmp_path)).save(
+        SaveInvestigationRequest(
+            title="Test", investigation_type=entity.type, investigation_snapshot=snapshot
+        )
+    )
+    bundle = BackupBundle(exported_at=datetime.now(UTC), schema_version=1, investigations=[record])
+    bundle.digest = _digest(bundle, legacy_usage=True)
+    assert verify_backup(bundle).valid
+    snapshot.new_requests = 5
+    assert not verify_backup(bundle).valid

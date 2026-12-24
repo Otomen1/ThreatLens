@@ -6,6 +6,7 @@ import importlib
 import json
 import os
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any, cast
 
@@ -31,7 +32,7 @@ def load_state() -> tuple[dict[str, dict[str, str | int | None]], list[dict[str,
         if backend == "sqlite":
             path = Path(os.getenv("THREATLENS_DATABASE_PATH", "data/threatlens.db"))
             path.parent.mkdir(parents=True, exist_ok=True)
-            with sqlite3.connect(path) as connection:
+            with closing(sqlite3.connect(path)) as connection, connection:
                 _init_sqlite(connection)
                 rows = connection.execute("SELECT provider,payload FROM provider_state").fetchall()
                 events = connection.execute(
@@ -71,7 +72,7 @@ def save_event(provider: str, quota: dict[str, Any], event: dict[str, Any]) -> N
         elif backend == "sqlite":
             path = Path(os.getenv("THREATLENS_DATABASE_PATH", "data/threatlens.db"))
             path.parent.mkdir(parents=True, exist_ok=True)
-            with sqlite3.connect(path) as connection:
+            with closing(sqlite3.connect(path)) as connection, connection:
                 _init_sqlite(connection)
                 connection.execute(
                     "INSERT OR REPLACE INTO provider_state VALUES (?,?)",

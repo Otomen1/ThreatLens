@@ -213,9 +213,11 @@ class TestListInvestigations:
 
         item = client.get("/api/v1/workspace").json()["investigations"][0]
         assert "investigation_summary" not in item
+        assert item["has_detections"] is False
         assert "detection_package" not in item
         assert "correlation_summary" not in item
         assert set(item.keys()) == {
+            "has_detections",
             "id",
             "title",
             "created_at",

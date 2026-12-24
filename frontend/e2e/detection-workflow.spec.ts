@@ -129,3 +129,26 @@ test("phone reviews only selected drafts, compares and exports a locked version"
   await rule.getByRole("button",{name:"Export v1"}).click();
   expect((await download).suggestedFilename()).toMatch(/\.v1$/);
 });
+
+test("opens detections without fetching records that have no package",async ({page}) => {
+  const records = Array.from({length:40},(_,i)=>({
+    id:i ? "no-rules-" + i : investigation.id, has_detections:i === 0,
+  }));
+  let details = 0;
+  await page.route("**/api/v1/workspace**",async route=>{
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/workspace")) return route.fulfill({json:{investigations:records,total:records.length}});
+    if (path.endsWith("navigation-summary")) return route.fallback();
+    details++;
+    await new Promise(resolve => setTimeout(resolve,40));
+    return route.fulfill({json:path.endsWith(investigation.id) ? investigation : {id:path,title:path,detection_package:null}});
+  });
+  await page.goto("/detections");
+  await expect(page.locator(".ioc-review")).toHaveCount(1);
+  details = 0;
+  const start = Date.now();
+  await page.reload();
+  await expect(page.locator(".ioc-review")).toHaveCount(1);
+  console.log("Loaded 40-record workspace in", Date.now()-start, "ms with", details, "detail requests");
+  expect(details).toBe(1);
+});
