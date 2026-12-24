@@ -3,7 +3,7 @@ import type { InvestigationResponse } from "./api";
 export function providerCounts(investigation: InvestigationResponse) {
   const providers = investigation.threat_intelligence.providers;
   return {
-    successful: providers.filter((provider) => provider.status === "ok").length,
+    successful: providers.filter((provider) => ["ok", "not_found", "partial"].includes(provider.status)).length,
     failed: providers.filter((provider) => ["error", "timeout", "rate_limited", "unauthorized"].includes(provider.status)).length,
   };
 }

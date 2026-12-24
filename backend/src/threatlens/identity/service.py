@@ -47,7 +47,9 @@ class IdentityService:
         """Investigate and report whether every routed result came from cache."""
         if not self._config.enabled:
             return merge_findings(
-                (), entity_type=entity.type, entity_value=entity.value,
+                (),
+                entity_type=entity.type,
+                entity_value=entity.value,
                 framework_version=IDENTITY_FRAMEWORK_VERSION,
             ), False
         providers = self._registry.route(entity)
@@ -80,12 +82,18 @@ class IdentityService:
                 return cached, True
         if not self._within_rate_limit():
             return provider._fail(
-                entity, IdentityStatus.RATE_LIMITED,
-                "Identity lookup rate limit reached", retryable=True,
+                entity,
+                IdentityStatus.RATE_LIMITED,
+                "Identity lookup rate limit reached",
+                retryable=True,
             ), False
-        finding = await provider.safe_lookup(entity)
+        from ..system.telemetry import provider_scope
+
+        with provider_scope(provider.name):
+            finding = await provider.safe_lookup(entity)
         if self._config.cache_enabled and finding.status in {
-            IdentityStatus.OK, IdentityStatus.NOT_FOUND,
+            IdentityStatus.OK,
+            IdentityStatus.NOT_FOUND,
         }:
             self._cache.set(key, finding, ttl_seconds=self._config.cache_ttl_seconds)
         return finding, False

@@ -69,6 +69,10 @@ class InvestigationSnapshot(BaseModel):
     identity: IdentitySummary | None = None
     scan_mode: str = "standard"
     routed_providers: list[str] = Field(default_factory=list)
+    skipped_unconfigured: list[str] = Field(default_factory=list)
+    provider_attempts: dict[str, int] | None = None
+    quota_at_scan: dict[str, int] = Field(default_factory=dict)
+    new_requests: int | None = None
 
 
 class WorkspaceInvestigation(BaseModel):

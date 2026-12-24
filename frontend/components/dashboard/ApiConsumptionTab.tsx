@@ -34,8 +34,9 @@ export function ApiConsumptionTab({ data }: Props) {
           <div>
             <h2 className="text-sm font-semibold text-white">Live API usage</h2>
             <p className="mt-1 max-w-xl text-xs leading-relaxed text-zinc-500">
-              Percentages use provider-reported quotas only. Success and cache bars are based on
-              requests observed by this ThreatLens instance.
+              Quota usage comes from provider reports. Request counts cover up to 500 recent HTTP
+              attempts across providers, including retries and connection failures. Cache hits use no new
+              requests. These counts can differ from billed credits.
             </p>
           </div>
           <div className="flex items-center gap-3">

@@ -47,8 +47,11 @@ class ExposureService:
         providers = self._registry.route(entity)
 
         async def lookup(provider: Any) -> Any:
+            from ..system.telemetry import provider_scope
+
             async with self._semaphore:
-                return await provider.safe_lookup(entity)
+                with provider_scope(provider.name):
+                    return await provider.safe_lookup(entity)
 
         findings = await asyncio.gather(*(lookup(p) for p in providers))
         return merge_findings(

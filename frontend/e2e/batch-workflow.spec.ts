@@ -47,6 +47,9 @@ test("runs, retries, saves and exports selected batch rows", async ({ page }) =>
   await page.getByLabel("Search one or more IOCs").fill("good.com retry.com");
   await page.getByRole("button", { name: "Search" }).click();
   await expect(page.getByText(/1 of 2 completed.*1 failed/)).toBeVisible();
+  await page.getByLabel("Filter batch state").selectOption("completed");
+  await expect(page.locator(".batch-row")).toHaveCount(1);
+  await page.getByLabel("Filter batch state").selectOption("all");
   await page.getByRole("button", { name: "Retry failed" }).click();
   await expect(page.getByText(/2 of 2 completed/)).toBeVisible();
   const download = page.waitForEvent("download");

@@ -268,13 +268,17 @@ export interface InvestigationResponse {
   } | null;
   scan_mode: ScanMode;
   routed_providers: string[];
+  skipped_unconfigured?: string[];
+  provider_attempts?: Record<string, number> | null;
+  quota_at_scan?: Record<string, number>;
+  new_requests?: number | null;
   cache: InvestigationCacheMetadata;
 }
 
 export type ScanMode = "fast" | "standard" | "full";
 
 export interface InvestigationCacheMetadata {
-  status: "hit" | "miss" | "refreshed";
+  status: "hit" | "miss" | "refreshed" | "bypassed";
   cached_at: string | null;
   expires_at: string | null;
   age_seconds: number | null;

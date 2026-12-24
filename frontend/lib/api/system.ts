@@ -149,7 +149,7 @@ export interface UsageResponse {
   investigations: InvestigationUsage;
   backups?: BackupOperationUsage[];
   timestamp: string;
-  recent_provider_events: Array<{ provider: string; status_code: number; rate_limited: boolean; timestamp: string }>;
+  recent_provider_events: Array<{ provider: string; status_code: number; failure?: string | null; rate_limited: boolean; timestamp: string }>;
 }
 
 export interface ConfigItem {

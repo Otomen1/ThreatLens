@@ -1,0 +1,58 @@
+.coverage-open, .coverage-panel {
+  border:1px solid var(--line,#3f3f46);
+  background:var(--surface,#18181b);
+  color:var(--ink,#fafafa);
+  border-radius:16px;
+  text-align:left;
+  font-size:14px;
+}
+.coverage-open { width:100%; display:flex; align-items:center; gap:10px; padding:14px; }
+.coverage-open span:first-child { margin-right:auto; }
+.coverage-open small { display:block; font-size:13px; color:var(--soft,#a1a1aa); }
+.coverage-open span:nth-child(2) { color:var(--purple,#7dd3fc); font-size:13px; }
+.coverage-open span:last-child { font-size:22px; }
+.coverage-panel { margin:auto; padding:22px; width:min(460px,94vw); max-height:85dvh; overscroll-behavior:contain; }
+.coverage-panel::backdrop { background:#110d2366; }
+.coverage-panel header, .coverage-panel li div { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+.coverage-panel header { margin-bottom:12px; font-size:20px; font-weight:650; }
+.coverage-panel button { min-height:44px; min-width:44px; }
+.coverage-panel li { border-top:1px solid var(--line,#3f3f46); padding:14px 0 6px; }
+.coverage-panel li span { font-size:13px; color:var(--purple,#7dd3fc); }
+.coverage-panel p { margin:6px 0 10px; color:var(--soft,#d4d4d8); font-size:13px; line-height:1.5; }
+.coverage-back { border-radius:12px; width:100%; background:var(--action,#3f3f46); color:white; }
+.batch-states { display:none; }
+[data-appearance=daybreak] {
+  & .mobile-confidence { display:flex; gap:16px; align-items:center; background:var(--wash); padding:16px; border-radius:16px; }
+  & .mobile-confidence + p { display:none; }
+  & .confidence-ring { flex:none; width:76px; height:76px; padding:6px; border-radius:50%; }
+  & .confidence-ring b { display:grid; place-items:center; background:var(--surface); width:100%; height:100%; border-radius:50%; font-size:24px; }
+  & .mobile-confidence strong { font-size:18px; }
+  & .mobile-confidence p { color:var(--soft); }
+  & .coverage-warning { padding:12px; background:light-dark(#fff5df,#392c21); border-radius:12px; color:light-dark(#854708,#ffd790); }
+  & .batch-states { display:flex; gap:6px; flex-wrap:wrap; }
+  & .batch-states button { padding:8px 12px; border-radius:22px; border:1px solid var(--line); font-size:13px; text-transform:capitalize; }
+  & .batch-states button[aria-pressed=true] { color:white; background:var(--action); }
+  & .batch-results [role=progressbar] > div { background:var(--action); }
+}
+@media (max-width:760px) {
+  [data-appearance=daybreak] {
+    & .search-page .search-entry textarea { padding-right:54px; }
+    & .search-entry > div:first-child { position:relative; }
+    & .search-entry .paste-indicators { display:grid; place-items:center; position:absolute; right:6px; width:44px; height:44px; color:var(--purple); background:var(--wash); border-radius:12px; }
+    & .search-page .search-panel > .phone-modes { width:100%; margin-bottom:4px; }
+    & .search-page .search-panel button.mobile-mode { width:100%; max-width:none; text-transform:none; margin-bottom:10px; gap:9px; font-size:14px; }
+    & .search-panel button.mobile-mode svg:last-child { display:block; margin-left:auto; }
+    & .batch-results { display:flex; flex-direction:column; min-width:0; }
+    & .batch-results .ui-action-toolbar.sticky { order:1; top:auto; bottom:calc(var(--dock-height,70px) + 8px); gap:6px; background:var(--surface); border:1px solid var(--line); padding:9px; }
+    & .batch-results .ui-toolbar-actions { display:flex; width:100%; gap:5px; }
+    & .batch-results .ui-toolbar-actions button { flex:1; min-width:0; padding-inline:3px; min-height:44px; }
+    & .batch-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    & .batch-filters select { width:100%; min-width:0; padding-inline:6px; }
+    & .batch-states button { flex:1 0 auto; padding-inline:7px; font-size:12px; }
+    & .batch-row > div:first-child { gap:9px; padding:12px; }
+    & .batch-row input[type=checkbox] { width:19px; height:19px; }
+    & .batch-row .min-w-48 { min-width:105px; }
+    & .batch-info { order:2; width:100%; line-height:1.65; }
+    & .coverage-panel { width:100%; max-width:100%; margin:auto 0 0; padding:18px 20px calc(18px + env(safe-area-inset-bottom)); border-radius:22px 22px 0 0; }
+  }
+}

@@ -96,6 +96,11 @@ class InvestigationResponse(BaseModel):
     identity: IdentitySummary | None = None
     scan_mode: ScanMode = ScanMode.STANDARD
     routed_providers: list[str] = Field(default_factory=list)
+    skipped_unconfigured: list[str] = Field(default_factory=list)
+    # Original scan attempts are retained on a hit. This request's total is zero.
+    provider_attempts: dict[str, int] | None = None
+    quota_at_scan: dict[str, int] = Field(default_factory=dict)
+    new_requests: int | None = None
     cache: InvestigationCacheMetadata = Field(default_factory=InvestigationCacheMetadata)
 
 

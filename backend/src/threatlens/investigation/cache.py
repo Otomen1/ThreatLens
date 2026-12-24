@@ -28,6 +28,7 @@ _PROVIDER_SECRET_NAMES = (
     "OTX_API_KEY",
     "SHODAN_API_KEY",
     "VIRUSTOTAL_API_KEY",
+    "URLHAUS_AUTH_KEY",
 )
 
 
@@ -59,6 +60,7 @@ def cache_key(*, entity_type: str, value: str, scan_mode: str, providers: list[s
             "providers": sorted(providers),
             "provider_configuration": configuration_version,
             "engine": ENGINE_VERSION,
+            "cache_schema": 2,
         },
         sort_keys=True,
     )

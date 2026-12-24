@@ -187,7 +187,7 @@ def _summarize(result: IntelligenceResult) -> ProviderSummary:
         provider=result.provider,
         provider_display_name=result.provider_display_name,
         status=result.status,
-        reputation=result.reputation,
+        reputation=result.reputation if result.status in _FINDING_STATES else None,
         error=result.error,
     )
 

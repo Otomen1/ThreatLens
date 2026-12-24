@@ -320,3 +320,31 @@ test("phone Daybreak destinations fit a narrow viewport and the grab handle dism
   }
   expect(errors).toEqual([]);
 });
+
+test("phone paste waits for confirmation and cached coverage never triggers another scan", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addInitScript(() => {
+    localStorage.setItem("threatlens:appearance:v1", "daybreak");
+    Object.defineProperty(navigator, "clipboard", { value: { readText: async () => "example.test" } });
+  });
+  await mockOwnerSignIn(page);
+  let scans = 0;
+  await page.route("**/api/v1/investigate", route => {
+    scans++;
+    return route.fulfill({ json: { ...snapshot(), cache: { status: "hit", age_seconds: 60 }, new_requests: 0 } });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Paste from clipboard" }).click();
+  await expect(page.getByLabel("Search one or more IOCs")).toHaveValue("example.test");
+  expect(scans).toBe(0);
+  await page.getByRole("button", { name: "Investigate", exact: true }).click();
+  const coverage = page.getByRole("button", { name: /Provider coverage/ });
+  await expect(coverage).toContainText("0 new requests");
+  await coverage.click();
+  const panel = page.getByRole("dialog", { name: "Provider coverage" });
+  await expect(panel).toContainText("original scan");
+  expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(coverage).toBeFocused();
+  expect(scans).toBe(1);
+});

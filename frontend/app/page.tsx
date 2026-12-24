@@ -23,6 +23,31 @@ export default function HomePage() {
     if (typeof window === "undefined") return "";
     return new URLSearchParams(window.location.search).get("q") ?? "";
   });
+  const pasteVersion = useRef(0);
+  const [pasteError, setPasteError] = useState("");
+  function changeQuery(value: string) {
+    pasteVersion.current++;
+    setPasteError("");
+    setQuery(value);
+  }
+  async function pasteIndicators() {
+    const version = ++pasteVersion.current;
+    const input = searchRef.current;
+    try {
+      const value = await navigator.clipboard.readText();
+      if (!input || input !== searchRef.current || version !== pasteVersion.current) return;
+      if (!value.trim()) {
+        setPasteError("No text on the clipboard.");
+        return;
+      }
+      input.setRangeText(value, input.selectionStart, input.selectionEnd, "end");
+      changeQuery(input.value);
+      if (input.value.includes("\n")) setListMode(true);
+      input.focus();
+    } catch {
+      if (version === pasteVersion.current) setPasteError("Clipboard unavailable. Press and hold the field to paste manually.");
+    }
+  }
   const [timestamp, setTimestamp] = useState("");
   const [scanMode, setScanMode] = useState<"fast" | "standard" | "full">("standard");
   const [excludedProviders, setExcludedProviders] = useState<string[]>([]);
@@ -39,6 +64,7 @@ export default function HomePage() {
   }, []);
 
   const runSearch = useCallback(async () => {
+    pasteVersion.current++;
     const trimmed = query.trim();
     if (!trimmed) return;
 
@@ -53,7 +79,7 @@ export default function HomePage() {
         {/* Logo + heading */}
         {day ? <div className="day-intro">
           {!result && !batch.preview && <span className="day-kicker">Personal workspace</span>}
-          <h1>{result || batch.preview ? "Check another item" : mobile ? "What are you checking?" : "What would you like to check?"}</h1>
+          <h1>{result || batch.preview ? "Check another item" : "What would you like to check?"}</h1>
           <p>Check a link, IP address, domain, file hash or CVE against your sources.</p>
         </div> : <div className="text-center space-y-3">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-zinc-800 border border-zinc-700 mb-2">
@@ -104,7 +130,7 @@ export default function HomePage() {
               ref={searchRef}
               data-focus="search"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => changeQuery(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
@@ -116,9 +142,15 @@ export default function HomePage() {
               autoFocus={!day}
               spellCheck={false}
               autoComplete="off"
-              rows={day ? listMode ? 5 : 1 : 3}
+              rows={day ? listMode ? 5 : mobile ? 2 : 1 : 3}
               className="w-full resize-y bg-transparent pl-12 pr-28 py-4 text-white placeholder-zinc-700 text-sm focus:outline-none font-mono"
             />
+            {mobile && <button className="paste-indicators" type="button" disabled={loading} aria-label="Paste from clipboard" onClick={pasteIndicators}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+                <path d="M8 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 12h6M9 16h4"/>
+                <rect x="8" y="2" width="8" height="5" rx="2"/>
+              </svg>
+            </button>}
             {!mobile && <button
               onClick={runSearch}
               disabled={loading || !query.trim()}
@@ -127,6 +159,7 @@ export default function HomePage() {
               {loading ? "Searching…" : day ? <>{!mobile && "Check "}<DayIcon name="arrow" /></> : "Search"}
             </button>}
           </div>
+          {pasteError && <p role="status" className="mt-2 text-sm">{pasteError}</p>}
           {loading && <SearchProgress stage={batch.previewing ? "Extracting input" : "Investigating"} startedAt={batch.startedAt} cancel={batch.cancel} />}
           {(!day || listMode) && <p className="mt-2 text-center text-[11px] text-zinc-600">Paste free-form notes or a list; ThreatLens extracts up to 20 supported IOCs. Press Enter to search, Shift+Enter for a new line.</p>}
         </div>
@@ -191,8 +224,8 @@ export default function HomePage() {
       {result && (
         <div className="w-full max-w-5xl mt-10">
           {retained && <p role="status" className="mb-3 text-amber-300">Previous result: {result.entity.normalized_value}. {loading ? "Updating…" : "Retained; not a result for the new query."}</p>}
-          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900 p-3 text-xs text-zinc-400"><span>{result.cache?.status === "hit" ? `Cached result · ${result.cache.age_seconds ?? 0}s old` : "Provider result"}</span><span>· {result.scan_mode ?? "standard"} scan · {result.routed_providers?.length ?? result.threat_intelligence.providers.length} TI providers</span><button disabled={loading} onClick={() => void batch.prepare(result.entity.normalized_value, { scanMode, excludedProviders, refresh: true })} className="ml-auto underline text-sky-300">Refresh now</button></div>
-          <InvestigationWorkspace key={result.investigation_id} data={result} timestamp={result.investigation_summary?.generated_at ?? timestamp} onInvestigateRelated={(related) => { setQuery(related); void batch.prepare(related, { scanMode: "standard" }); }} />
+          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900 p-3 text-xs text-zinc-400"><span>{result.cache?.status === "hit" ? `Cached result · ${result.cache.age_seconds ?? 0}s old` : result.cache?.status === "bypassed" ? "No new result cached" : "Provider result"}</span><span>· {result.scan_mode ?? "standard"} scan · {result.routed_providers?.length ?? result.threat_intelligence.providers.length} TI providers</span><button disabled={loading} onClick={() => void batch.prepare(result.entity.normalized_value, { scanMode, excludedProviders, refresh: true })} className="ml-auto underline text-sky-300">Refresh now</button></div>
+          <InvestigationWorkspace key={result.investigation_id} data={result} timestamp={result.investigation_summary?.generated_at ?? timestamp} onInvestigateRelated={(related) => { changeQuery(related); void batch.prepare(related, { scanMode: "standard" }); }} />
         </div>
       )}
 
@@ -211,6 +244,6 @@ function ScanOptions({ mobile, excluded, children }: {
   const options = <div className="search-options flex flex-wrap items-center justify-center gap-3 text-xs">{children}</div>;
   if (!mobile) return options;
   return <MobileSheet title="Scan options" className="mobile-mode" trigger={<>
-    <DayIcon name="settings" />Sources{excluded > 0 && " · " + excluded + " skipped"}<DayIcon name="down"/>
+    <DayIcon name="settings" />Choose providers{excluded > 0 && " · " + excluded + " skipped"}<DayIcon name="down"/>
   </>}>{options}</MobileSheet>;
 }

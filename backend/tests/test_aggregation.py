@@ -248,3 +248,13 @@ def test_provider_order_is_preserved() -> None:
     results = [make_result(f"p{i}") for i in range(3)]
     agg = aggregate_all(results)
     assert [p.provider for p in agg.providers] == ["p0", "p1", "p2"]
+
+
+def test_no_record_cannot_lift_a_stray_reputation_into_scoring() -> None:
+    result = make_result(
+        "sample", status=ResultStatus.NOT_FOUND, reputation=Reputation(level=ReputationLevel.BENIGN)
+    )
+    merged = aggregate([result], entity_type=_ENTITY_TYPE, entity_value=_ENTITY_VALUE)
+    assert merged.providers[0].reputation is None
+    assert merged.agreement.no_data == 1
+    assert merged.agreement.benign == 0

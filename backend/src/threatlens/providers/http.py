@@ -126,38 +126,40 @@ class HttpClient:
         definitive answers the provider maps). Raises :class:`ProviderTimeout`
         or :class:`ProviderNetworkError` if a transient failure persists.
         """
+        from ..system.telemetry import observe_response
+
         last_error: ProviderHttpError | None = None
 
         async with httpx.AsyncClient(timeout=self._timeout, transport=self._transport) as client:
             for attempt in range(self._max_retries + 1):
                 try:
                     response = await request(client)
-                except httpx.TimeoutException as exc:
-                    last_error = ProviderTimeout(str(exc) or "request timed out")
-                except httpx.TransportError as exc:
-                    last_error = ProviderNetworkError(str(exc) or "transport error")
+                except httpx.TimeoutException:
+                    observe_response(0, {}, failure="timeout")
+                    last_error = ProviderTimeout("request timed out")
+                except httpx.TransportError:
+                    observe_response(0, {}, failure="network_error")
+                    last_error = ProviderNetworkError("transport error")
                 else:
-                    if response.status_code < 500:
-                        from ..system.telemetry import observe_response
-
-                        safe_headers = {
-                            key.lower(): value
-                            for key, value in response.headers.items()
-                            if key.lower()
-                            in {
-                                "x-ratelimit-remaining",
-                                "ratelimit-remaining",
-                                "x-rate-limit-remaining",
-                                "x-ratelimit-limit",
-                                "ratelimit-limit",
-                                "x-rate-limit-limit",
-                                "x-ratelimit-reset",
-                                "ratelimit-reset",
-                                "x-rate-limit-reset",
-                                "retry-after",
-                            }
+                    safe_headers = {
+                        key.lower(): value
+                        for key, value in response.headers.items()
+                        if key.lower()
+                        in {
+                            "x-ratelimit-remaining",
+                            "ratelimit-remaining",
+                            "x-rate-limit-remaining",
+                            "x-ratelimit-limit",
+                            "ratelimit-limit",
+                            "x-rate-limit-limit",
+                            "x-ratelimit-reset",
+                            "ratelimit-reset",
+                            "x-rate-limit-reset",
+                            "retry-after",
                         }
-                        observe_response(response.status_code, safe_headers)
+                    }
+                    observe_response(response.status_code, safe_headers)
+                    if response.status_code < 500:
                         return HttpResponse(
                             status_code=response.status_code,
                             text=response.text,

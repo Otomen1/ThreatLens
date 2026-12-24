@@ -25,12 +25,15 @@ from ...exposure import ExposureService
 from ...exposure import build_default_registry as build_exposure_registry
 from ...identity.runtime import service as identity_service
 from ...investigation import InvestigationCache, InvestigationService, cache_key
-from ...providers import build_default_router
+from ...providers import ProviderRouter
+from ...providers.defaults import build_default_registry
 from ...reasoning import reason
 from ...reference import build_default_reference_router
 from ...search import BatchIocLimitExceeded, detect, extract_ioc_report
 from ...system import registry as metrics_registry
 from ...system.record import record_investigation
+from ...system.telemetry import measure_scan
+from ..health import _provider_configured
 from ..schemas import (
     BatchInvestigationItem,
     BatchInvestigationResponse,
@@ -47,11 +50,22 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 _FALLBACK_TYPES = {EntityType.FREETEXT, EntityType.UNKNOWN}
 
+
 # Process-wide investigation service. Built once; providers are stateless
 # aside from their (network-only) HTTP client.
-_investigation_service = InvestigationService(
-    build_default_router(), build_default_reference_router()
-)
+def _build_service() -> InvestigationService:
+    registry = build_default_registry()
+    missing = frozenset(
+        p.name
+        for p in registry.providers
+        if not _provider_configured(p.name, requires_auth=p.metadata.requires_auth)
+    )
+    return InvestigationService(
+        ProviderRouter(registry), build_default_reference_router(), unavailable=missing
+    )
+
+
+_investigation_service = _build_service()
 _exposure_service = ExposureService(build_exposure_registry())
 _correlation_service = CorrelationService()
 _investigation_cache = InvestigationCache()
@@ -111,28 +125,31 @@ async def _run_investigation(
             response = InvestigationResponse.model_validate(cached.payload)
             return response.model_copy(
                 update={
+                    "new_requests": 0,
                     "cache": InvestigationCacheMetadata(
                         status="hit",
                         cached_at=cached.cached_at,
                         expires_at=cached.expires_at,
                         age_seconds=max(0, int((now - cached.cached_at).total_seconds())),
-                    )
+                    ),
                 }
             )
     _start = time.perf_counter()
-    threat_intelligence, knowledge = await service.investigate(
-        entity, scan_mode=request.scan_mode.value, excluded_providers=excluded
-    )
-    _duration_ms = elapsed_ms(_start)
-    investigation_summary = reason(entity, threat_intelligence, knowledge)
-    # These are additive downstream views. Exposure remains descriptive and
-    # correlation consumes the frozen summary without changing its findings.
-    correlation = await asyncio.to_thread(_correlation_service.correlate, investigation_summary)
-    exposure = identity = None
-    if request.scan_mode.value == "full":
-        exposure, identity = await asyncio.gather(
-            _exposure_service.investigate(entity), identity_service.investigate(entity)
+    with measure_scan() as usage:
+        threat_intelligence, knowledge = await service.investigate(
+            entity, scan_mode=request.scan_mode.value, excluded_providers=excluded
         )
+        investigation_summary = reason(entity, threat_intelligence, knowledge)
+        # These are additive downstream views. Exposure remains descriptive and
+        # correlation consumes the frozen summary without changing its findings.
+        correlation = await asyncio.to_thread(_correlation_service.correlate, investigation_summary)
+        exposure = identity = None
+        if request.scan_mode.value == "full":
+            exposure, identity = await asyncio.gather(
+                _exposure_service.investigate(entity),
+                identity_service.investigate(entity, refresh=request.refresh),
+            )
+    _duration_ms = elapsed_ms(_start)
     record_investigation(
         metrics_registry,
         threat_intelligence=threat_intelligence,
@@ -151,9 +168,26 @@ async def _run_investigation(
         identity=identity,
         scan_mode=request.scan_mode,
         routed_providers=routed,
+        skipped_unconfigured=service.unconfigured(entity, excluded) if cache_enabled else [],
+        provider_attempts=usage.attempts,
+        quota_at_scan=usage.remaining,
+        new_requests=sum(usage.attempts.values()),
     )
     if not cache_enabled:
         return response
+    # Offline knowledge alone must not replace a good snapshot during an outage.
+    outcomes = {p.provider: p.status.value for p in threat_intelligence.providers}
+    for extra in (exposure, identity):
+        if extra is not None:
+            outcomes.update({f.provider: f.status.value for f in extra.findings})
+    include_all_knowledge = not outcomes
+    for p in knowledge.providers:
+        if p.provider in usage.attempts or include_all_knowledge:
+            outcomes[p.provider] = p.status.value
+    if outcomes and not any(
+        status in {"ok", "not_found", "partial"} for status in outcomes.values()
+    ):
+        return response.model_copy(update={"cache": InvestigationCacheMetadata(status="bypassed")})
     entry = _investigation_cache.set(key, response)
     return response.model_copy(
         update={

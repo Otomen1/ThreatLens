@@ -10,6 +10,7 @@ incremental counter or a cheap, current-state read.
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -47,6 +48,7 @@ async def build_usage(
     from ..api.health import ai_health, knowledge_health, providers_health
     from ..cti.service import usage_snapshot
 
+    await asyncio.to_thread(metrics.refresh_provider_state)
     ti = providers_health()
     ti_usage = [
         _provider_usage(item, metrics.ti_providers.get(item.name), metrics) for item in ti.providers
@@ -137,7 +139,7 @@ def _provider_usage(
             if (
                 isinstance(event_status, int)
                 and not isinstance(event_status, bool)
-                and (event_status < 400 or event_status == 404)
+                and (200 <= event_status < 300 or event_status == 404)
             ):
                 successful += 1
     else:
@@ -151,16 +153,21 @@ def _provider_usage(
     )
     status_value = recent[-1].get("status_code") if recent else None
     last_status = status_value if isinstance(status_value, int) else None
+    failure = recent[-1].get("failure") if recent else None
     error_code = (
-        "rate_limited"
+        str(failure)
+        if failure in ("timeout", "network_error")
+        else "rate_limited"
         if last_status == 429
         else "unauthorized"
         if last_status in {401, 403}
         else "upstream_error"
-        if last_status is not None and last_status >= 500
+        if last_status is not None and last_status != 404 and not 200 <= last_status < 300
         else None
     )
     actions = {
+        "timeout": "Provider timed out. Retry manually later.",
+        "network_error": "Check connectivity before retrying.",
         "rate_limited": "Wait for the provider reset, then retry manually.",
         "unauthorized": "Check the provider API key in Vercel.",
         "upstream_error": "The provider is unavailable; retry later.",

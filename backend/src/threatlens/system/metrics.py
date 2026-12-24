@@ -117,6 +117,16 @@ class MetricsRegistry:
         self.provider_quota.update(quota)
         self.provider_events.extend(events)
 
+    def refresh_provider_state(self) -> None:
+        """Read other instances' observations without making provider calls."""
+        from .operational_store import load_state
+
+        with self._lock:
+            quota, events = load_state()
+            if events:
+                self.provider_events[:] = events[-500:]
+                self.provider_quota.update(quota)
+
     def reset(self) -> None:
         """Clear all counters in place (tests only — the running app never calls this)."""
         with self._lock:
@@ -139,12 +149,39 @@ class MetricsRegistry:
             self.provider_events.clear()
 
     def record_provider_http(
-        self, provider: str, *, status_code: int, headers: dict[str, str]
+        self,
+        provider: str,
+        *,
+        status_code: int,
+        headers: dict[str, str],
+        failure: str | None = None,
     ) -> None:
         """Record sanitized response state and advertised quota headers."""
 
         def first(*names: str) -> str | None:
             return next((headers[name] for name in names if name in headers), None)
+
+        def number(value: str | None) -> int | None:
+            raw = (value or "").strip()
+            if raw.isascii() and raw.isdecimal() and len(raw) <= 15:
+                return int(raw)
+            return None
+
+        def timing(value: str | None) -> str | None:
+            raw = (value or "").strip()
+            if not raw or len(raw) > 64:
+                return None
+            if number(raw) is not None:
+                return raw
+            try:
+                return datetime.fromisoformat(raw).isoformat()
+            except ValueError:
+                pass
+            try:
+                fmt = "%a, %d %b %Y %H:%M:%S GMT"
+                return datetime.strptime(raw, fmt).strftime(fmt)
+            except ValueError:
+                return None
 
         with self._lock:
             remaining = first(
@@ -153,15 +190,16 @@ class MetricsRegistry:
             limit = first("x-ratelimit-limit", "ratelimit-limit", "x-rate-limit-limit")
             reset = first("x-ratelimit-reset", "ratelimit-reset", "x-rate-limit-reset")
             self.provider_quota[provider] = {
-                "remaining": int(remaining) if remaining and remaining.isdigit() else None,
-                "limit": int(limit) if limit and limit.isdigit() else None,
-                "reset_at": reset,
-                "retry_after": headers.get("retry-after"),
+                "remaining": number(remaining),
+                "limit": number(limit),
+                "reset_at": timing(reset),
+                "retry_after": timing(headers.get("retry-after")),
             }
             self.provider_events.append(
                 {
                     "provider": provider,
                     "status_code": status_code,
+                    "failure": failure,
                     "rate_limited": status_code == 429,
                     "timestamp": _now(),
                 }

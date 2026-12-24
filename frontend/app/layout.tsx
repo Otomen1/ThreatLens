@@ -10,6 +10,7 @@ import "./daybreak-layout.css";
 import "./daybreak-mobile.css";
 import "./phone.css";
 import "./feed-reading.css";
+import "./investigation-polish.css";
 
 import { AppNav } from "@/components/AppNav";
 import { AppEnhancements } from "@/components/AppEnhancements";

@@ -67,6 +67,7 @@ class ProviderUsage(BaseModel):
 
 
 class ProviderEvent(BaseModel):
+    failure: str | None = None
     provider: str
     status_code: int
     rate_limited: bool

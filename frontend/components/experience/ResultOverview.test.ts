@@ -13,3 +13,22 @@ it("shows cached, partial and conflicting coverage without changing assessment s
   const html = renderToStaticMarkup(createElement(ResultOverview, { summary, data }));
   expect(html).toContain("Partial coverage"); expect(html).toContain("Conflicting evidence"); expect(html).toContain("20s old"); expect(html).toContain("(54)"); expect(html).toContain("Temporary");
 });
+
+it("separates cached attempts, no records, unavailable sources and zero remaining", () => {
+  const data = {
+    threat_intelligence: { providers: [{ provider: "otx", status: "not_found" }, { provider: "vt", status: "error" }] },
+    exposure: { findings: [{ provider: "exposure", status: "ok" }] },
+    identity: { findings: [{ provider: "identity", status: "unsupported" }] },
+    provider_attempts: { otx: 2 }, quota_at_scan: { otx: 0 }, skipped_unconfigured: ["missing"],
+    cache: { status: "hit", age_seconds: 60 },
+  } as unknown as InvestigationResponse;
+  const html = renderToStaticMarkup(createElement(ResultOverview, { summary, data }));
+  for (const label of ["2 of 3 responded", "0 new requests", "Attempts · 2", "No records",
+    "Remaining at scan · 0", "Not reported", "Unsupported", "missing"]) expect(html).toContain(label);
+});
+it("never infers zero usage for a legacy saved snapshot", () => {
+  const data = { threat_intelligence: { providers: [] } } as unknown as InvestigationResponse;
+  const html = renderToStaticMarkup(createElement(ResultOverview, { summary, data, saved: true }));
+  expect(html).toContain("Usage not recorded");
+  expect(html).not.toContain("0 new requests");
+});

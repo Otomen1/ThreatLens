@@ -26,8 +26,10 @@ class InvestigationService:
         ref_router: ReferenceRouter,
         *,
         max_concurrency: int | None = None,
+        unavailable: frozenset[str] = frozenset(),
     ) -> None:
         self._ti_router = ti_router
+        self._unavailable = unavailable
         self._ref_router = ref_router
         configured = max_concurrency or int(os.getenv("THREATLENS_PROVIDER_CONCURRENCY", "8"))
         self._semaphore = asyncio.Semaphore(max(1, configured))
@@ -58,6 +60,13 @@ class InvestigationService:
             )
         ]
 
+    def unconfigured(self, entity: Entity, excluded: frozenset[str]) -> list[str]:
+        return [
+            p.name
+            for p in self._ti_router.route(entity)
+            if p.name in self._unavailable and p.name not in excluded
+        ]
+
     def _ti_providers(
         self,
         entity: Entity,
@@ -68,7 +77,7 @@ class InvestigationService:
         providers = tuple(
             provider
             for provider in self._ti_router.route(entity)
-            if provider.name not in excluded_providers
+            if provider.name not in excluded_providers and provider.name not in self._unavailable
         )
         return providers[:1] if scan_mode == "fast" else providers
 
