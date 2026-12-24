@@ -6,6 +6,9 @@ export interface BackupPreview {
   investigations: number;
   cases: number;
   conflicts: number;
+  added?: number | null;
+  updated?: number | null;
+  kept?: number | null;
   errors: string[];
   warnings?: string[];
   legacy_confirmation_required?: boolean;

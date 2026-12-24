@@ -51,6 +51,9 @@ class RestorePreview(BaseModel):
     investigations: int
     cases: int
     conflicts: int
+    added: int | None = None
+    updated: int | None = None
+    kept: int | None = None
     errors: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     legacy_confirmation_required: bool = False
@@ -230,15 +233,29 @@ def validate_backup(
 ) -> RestorePreview:
     started = time.perf_counter()
     errors = _errors(bundle)
-    workspace_ids = {record.id for record in workspace.snapshot()}
-    case_ids = {record.id for record in cases.snapshot()}
-    conflicts = sum(record.id in workspace_ids for record in bundle.investigations)
-    conflicts += sum(record.id in case_ids for record in bundle.cases)
+    if errors:
+        _record("validate", False, len(bundle.investigations), len(bundle.cases), started)
+        return RestorePreview(
+            valid=False,
+            investigations=len(bundle.investigations),
+            cases=len(bundle.cases),
+            conflicts=0,
+            errors=errors,
+        )
+    _, scans = _merge_counts(
+        bundle.investigations, {str(item.id): item.updated_at for item in workspace.snapshot()}
+    )
+    _, incidents = _merge_counts(
+        bundle.cases, {str(item.id): item.updated_at for item in cases.snapshot()}
+    )
     preview = RestorePreview(
         valid=not errors,
         investigations=len(bundle.investigations),
         cases=len(bundle.cases),
-        conflicts=conflicts,
+        conflicts=scans[1] + scans[2] + incidents[1] + incidents[2],
+        added=scans[0] + incidents[0],
+        updated=scans[1] + incidents[1],
+        kept=scans[2] + incidents[2],
         errors=errors,
         warnings=[
             "Legacy backup has no ownership metadata. Confirm it belongs to you before restore."

@@ -25,3 +25,30 @@ def test_backup_test_performs_isolated_round_trip() -> None:
     assert result.valid
     assert result.digest_verified
     assert result.round_trip_verified
+
+
+def test_restore_preview_uses_merge_counts_without_writing(tmp_path) -> None:
+    from unittest.mock import Mock
+
+    from threatlens.api.routes.backup import validate_backup
+    from threatlens.workspace.models import SaveInvestigationRequest
+    from threatlens.workspace.service import WorkspaceService
+    from threatlens.workspace.storage import LocalFileStorage
+
+    ws = WorkspaceService(LocalFileStorage(tmp_path))
+    request = SaveInvestigationRequest.model_validate(
+        {"title": "Test", "investigation_type": "domain"}
+    )
+    first, second, third = (ws.save(request) for _ in range(3))
+    ws.delete(third.id)
+    newer = first.model_copy(update={"updated_at": datetime(2040, 1, 1, tzinfo=UTC)})
+    bundle = BackupBundle(
+        schema_version=1, exported_at=datetime.now(UTC), investigations=[newer, second, third]
+    )
+    signed = bundle.model_copy(update={"digest": _digest(bundle)})
+    cases = Mock()
+    cases.snapshot.return_value = []
+    preview = validate_backup(signed, ws, cases)
+    assert (preview.added, preview.updated, preview.kept) == (1, 1, 1)
+    assert preview.conflicts == 2 and preview.legacy_confirmation_required
+    assert ws.get(first.id) == first and len(ws.snapshot()) == 2

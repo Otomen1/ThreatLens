@@ -1,5 +1,6 @@
 "use client";
 
+import {ProviderOverview} from "@/components/dashboard/ProviderOverview";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -65,8 +66,9 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const active = controllers.current;
+    if (new URLSearchParams(location.search).get("tab") === "config") setActiveTab("config");
     load();
-    const interval = setInterval(load, AUTO_REFRESH_MS);
+    const interval = setInterval(() => { if (!document.hidden) load(); }, AUTO_REFRESH_MS);
     const refreshWhenVisible = () => {
       if (document.visibilityState === "visible") void load();
     };
@@ -150,7 +152,7 @@ export default function DashboardPage() {
               {
                 key: "health",
                 label: mobile ? "Health" : "System Health",
-                content: <>{mobile && overview}{state.health ? <SystemHealthTab data={state.health} /> : placeholder("health")}</>,
+                content: <>{state.usage?.threat_intelligence && <ProviderOverview providers={state.usage.threat_intelligence}/>}{mobile && overview}{state.health ? <SystemHealthTab data={state.health} /> : placeholder("health")}</>,
               },
               {
                 key: "usage",
@@ -159,7 +161,7 @@ export default function DashboardPage() {
               },
               {
                 key: "config",
-                label: "Configuration",
+                label: mobile ? "Setup" : "Configuration",
                 content: state.config ? <ConfigurationTab data={state.config} providers={state.usage?.threat_intelligence} /> : placeholder("config"),
               },
             ]}

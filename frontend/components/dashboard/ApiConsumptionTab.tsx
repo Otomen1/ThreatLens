@@ -15,6 +15,8 @@ import {
   formatTimestamp,
 } from "@/lib/dashboard";
 
+import {useMobileDaybreak} from "@/components/Appearance";
+import {QuotaList, quotaPercent} from "./ProviderOverview";
 import { Badge, Field } from "../investigation/shared/DetectionDisclosure";
 import { ApifyCreditCard } from "../cti/ApifyCreditCard";
 
@@ -23,13 +25,15 @@ interface Props {
 }
 
 export function ApiConsumptionTab({ data }: Props) {
+  const mobile = useMobileDaybreak();
   const reportedQuotas = data.threat_intelligence.filter(
-    (provider) => provider.rate_limit !== null && provider.rate_limit_remaining !== null,
+    (provider) => quotaPercent(provider) !== null,
   );
   return (
     <div className="space-y-4">
+      {mobile && <QuotaList providers={data.threat_intelligence}/>}
       {data.apify && <ApifyCreditCard usage={data.apify} />}
-      <section className="rounded-2xl border border-sky-500/20 bg-gradient-to-br from-sky-500/10 via-zinc-900 to-zinc-900 p-5">
+      {!mobile && <section className="rounded-2xl border border-sky-500/20 bg-gradient-to-br from-sky-500/10 via-zinc-900 to-zinc-900 p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-sm font-semibold text-white">Live API usage</h2>
@@ -48,8 +52,9 @@ export function ApiConsumptionTab({ data }: Props) {
             />
           </div>
         </div>
-      </section>
+      </section>}
 
+      <details open={!mobile}><summary className="cursor-pointer py-2">Request details</summary>
       <Section title="Threat Intelligence" count={data.threat_intelligence.length}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {data.threat_intelligence.map((p) => (
@@ -58,6 +63,7 @@ export function ApiConsumptionTab({ data }: Props) {
         </div>
       </Section>
 
+      </details>
       <Section title="Knowledge Providers" count={data.knowledge.length}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {data.knowledge.map((p) => (
@@ -115,7 +121,7 @@ function Section({
 }
 
 function ProviderCard({ provider }: { provider: ProviderUsage }) {
-  const quotaUsed = quotaUsage(provider);
+  const quotaUsed = quotaPercent(provider);
   const cacheRate = percentage(provider.cache_hits, provider.cache_hits + provider.cache_misses);
   return (
     <div className="bg-zinc-800/40 border border-zinc-700/50 rounded-xl p-4 space-y-3">
@@ -280,14 +286,6 @@ function percentage(value: number, total: number): number | null {
   return Math.min(100, Math.max(0, (value / total) * 100));
 }
 
-function quotaUsage(provider: ProviderUsage): number | null {
-  if (
-    provider.rate_limit === null
-    || provider.rate_limit <= 0
-    || provider.rate_limit_remaining === null
-  ) return null;
-  return percentage(provider.rate_limit - provider.rate_limit_remaining, provider.rate_limit);
-}
 
 function quotaTone(percent: number | null): MetricTone {
   if (percent === null) return "zinc";

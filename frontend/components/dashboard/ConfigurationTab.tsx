@@ -1,4 +1,5 @@
 import type { AIConfigStatus, ConfigItem, ConfigStatusResponse, ProviderUsage } from "@/lib/api";
+import {ProviderDiagnostics} from "./ProviderOverview";
 import Link from "next/link";
 
 function ConfiguredBadge({ configured }: { configured: boolean }) {
@@ -35,6 +36,7 @@ interface Props {
 export function ConfigurationTab({ data, providers = [] }: Props) {
   return (
     <div className="space-y-4">
+      <ProviderDiagnostics providers={providers}/>
       <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900"><div className="space-y-2 px-5 pb-3 pt-5"><h2 className="text-sm font-semibold text-white">CTI monitoring</h2><p className="text-xs text-zinc-400">Passive collection status. Billing checks and live runs require explicit owner actions.</p><Link href="/settings/cti" className="inline-block text-sm text-sky-300 underline">Configure sources and collection</Link></div>{data.cti ? <ConfigRow item={data.cti} /> : <p className="px-5 pb-4 text-xs text-zinc-400">CTI monitoring has not been configured.</p>}</section>
       <section className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
         <h2 className="text-sm font-semibold text-white px-5 pt-5 pb-3">
@@ -61,7 +63,7 @@ export function ConfigurationTab({ data, providers = [] }: Props) {
         {(data.identity ?? []).map((item) => <ConfigRow key={item.name} item={item} />)}
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900"><div className="px-5 pb-3 pt-5"><h2 className="text-sm font-semibold text-white">Passive provider diagnostics</h2><p className="mt-1 text-xs text-zinc-500">Based only on observed requests; no quota-consuming probes are performed.</p></div>{providers.map((provider) => <div key={provider.name} className="border-t border-zinc-800 px-4 py-3 text-xs"><div className="flex items-center justify-between"><span className="text-zinc-200">{provider.display_name}</span><span className={provider.last_safe_error_code ? "text-amber-300" : "text-emerald-300"}>{provider.last_safe_error_code ?? (provider.configured ? "healthy / not yet observed" : "not configured")}</span></div><div className="mt-2 flex flex-wrap gap-3 text-zinc-500"><span>Requests {provider.requests}</span><span>Rate limited {provider.rate_limited_count}</span><span>Quota {provider.rate_limit_remaining === null ? "Not reported" : `${provider.rate_limit_remaining}/${provider.rate_limit ?? "?"}`}</span>{provider.rate_limit_reset_at && <span>Reset {provider.rate_limit_reset_at}</span>}</div>{provider.suggested_action && <p className="mt-2 text-amber-200">{provider.suggested_action}</p>}</div>)}</section>
+
 
       <section className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
         <h2 className="text-sm font-semibold text-white px-5 pt-5 pb-3">

@@ -165,6 +165,7 @@ export function PhoneGestures() {
 
 export function SheetGrip() {
   const grip = useRef<HTMLDivElement>(null);
+  const start = useRef<number | null>(null);
   useEffect(()=>{
     const dialog = grip.current?.closest("dialog");
     const reset = () => {
@@ -175,7 +176,6 @@ export function SheetGrip() {
     dialog?.addEventListener("close",reset);
     return () => dialog?.removeEventListener("close",reset);
   },[]);
-  const start = useRef<number | null>(null);
   return <div ref={grip} className="phone-grip" aria-hidden="true"
     onPointerDown={e => {
       if (!e.isPrimary || e.button !== 0) return;
